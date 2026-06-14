@@ -12,7 +12,7 @@ export default function AdminGateway() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const res = await fetch('http://127.0.0.1:5555/api/auth/me', {
+        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
           credentials: 'include',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -36,7 +36,7 @@ export default function AdminGateway() {
     e.preventDefault();
     setLoginError('');
     try {
-      const res = await fetch('http://127.0.0.1:5555/api/login', {
+      const res = await fetch('https://napstertec-os-backend.onrender.com/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -51,7 +51,7 @@ export default function AdminGateway() {
         setLoginError(data.error || 'Login failed.');
       }
     } catch (error) {
-      setLoginError('Server connection failed. Ensure engine is online.');
+      setLoginError('Server connection failed. Ensure the cloud engine is online.');
     }
   };
 

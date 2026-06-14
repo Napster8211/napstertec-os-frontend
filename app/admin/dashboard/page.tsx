@@ -11,7 +11,7 @@ export default function ExecutiveDashboard() {
   useEffect(() => {
     const verifySession = async () => {
       try {
-        const res = await fetch('http://127.0.0.1:5555/api/auth/me', {
+        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
           credentials: 'include',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -38,7 +38,7 @@ export default function ExecutiveDashboard() {
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('http://127.0.0.1:5555/api/logout', {
+      const res = await fetch('https://napstertec-os-backend.onrender.com/api/logout', {
         method: 'POST',
         credentials: 'include'
       });
