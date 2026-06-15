@@ -10,13 +10,18 @@ export default function ExecutiveDashboard() {
 
   useEffect(() => {
     const verifySession = async () => {
+      const token = localStorage.getItem('os_token');
+      
+      // If no token exists, immediately evacuate to login
+      if (!token) {
+        router.push('/admin');
+        return;
+      }
+
       try {
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include', // CRITICAL: Ensures browser sends cookie on page load
+        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
           headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-            'Expires': '0'
+            'Authorization': `Bearer ${token}`
           }
         });
         
@@ -25,6 +30,8 @@ export default function ExecutiveDashboard() {
           setUserData(data.user);
           setIsAuthorized(true);
         } else {
+          // Token is invalid or expired
+          localStorage.removeItem('os_token');
           router.push('/admin'); 
         }
       } catch (error) {
@@ -36,18 +43,10 @@ export default function ExecutiveDashboard() {
     verifySession();
   }, [router]);
 
-  const handleLogout = async () => {
-    try {
-      const res = await fetch('/api/logout', {
-        method: 'POST',
-        credentials: 'include' // CRITICAL: Allows system to clear the cookie
-      });
-      if (res.ok) {
-        router.push('/admin');
-      }
-    } catch (error) {
-      console.error("Logout execution failed:", error);
-    }
+  const handleLogout = () => {
+    // Logging out is as simple as destroying the local token
+    localStorage.removeItem('os_token');
+    router.push('/admin');
   };
 
   if (!isAuthorized) {

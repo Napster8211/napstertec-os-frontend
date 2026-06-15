@@ -12,18 +12,22 @@ export default function AdminGateway() {
 
   useEffect(() => {
     const checkAuth = async () => {
+      const token = localStorage.getItem('os_token');
+      if (!token) {
+        setIsChecking(false);
+        return;
+      }
+
       try {
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include', // CRITICAL: Ensures browser sends cookie through proxy
+        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
           headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-            'Expires': '0'
+            'Authorization': `Bearer ${token}`
           }
         });
         if (res.ok) {
           router.push('/admin/dashboard');
         } else {
+          localStorage.removeItem('os_token');
           setIsChecking(false);
         }
       } catch (error) {
@@ -39,16 +43,17 @@ export default function AdminGateway() {
     setIsLoading(true);
     
     try {
-      const res = await fetch('/api/login', {
+      const res = await fetch('https://napstertec-os-backend.onrender.com/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // CRITICAL: Ensures browser accepts cookie from proxy
         body: JSON.stringify(loginForm)
       });
       
       const data = await res.json();
       
-      if (res.ok) {
+      if (res.ok && data.token) {
+        // Save the token locally and grant access
+        localStorage.setItem('os_token', data.token);
         router.push('/admin/dashboard');
       } else {
         setLoginError(data.error || 'Login failed.');
