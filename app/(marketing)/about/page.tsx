@@ -19,7 +19,7 @@ export default async function AboutPage() {
   const values = [
     { title: "Zero Downtime Tolerance", description: "We architect systems that stay online. Reliability isn't a feature; it's the foundation." },
     { title: "Code as a Craft", description: "Clean, maintainable, and highly optimized code that scales flawlessly as your business grows." },
-    { title: "Global Standards", description: "Operating from Kumasi, Ghana, we deliver world-class infrastructure that competes on a global scale." }
+    { title: "Global Standards", description: "Operating from Tamale, Ghana, we deliver world-class infrastructure that competes on a global scale." }
   ];
 
   return (
@@ -40,7 +40,7 @@ export default async function AboutPage() {
               NapsterTec Group was founded with a singular mission: to bridge the gap between complex business logic and seamless digital experiences. We don't believe in generic templates. We build custom engines tailored to the specific operational needs of our clients.
             </p>
             <p className="text-slate-400 text-lg md:text-xl leading-relaxed">
-              From our headquarters in Kumasi, we deploy cloud architecture, automated logistics pipelines, and enterprise web solutions for clients worldwide. When you partner with us, you are getting an entire engineering department dedicated to your growth.
+              From our headquarters TAMALE, we deploy cloud architecture, automated logistics pipelines, and enterprise web solutions for clients worldwide. When you partner with us, you are getting an entire engineering department dedicated to your growth.
             </p>
           </div>
         </div>

@@ -11,8 +11,8 @@ export default function ExecutiveDashboard() {
   useEffect(() => {
     const verifySession = async () => {
       try {
-        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
-          credentials: 'include',
+        // Relative path call leverages the same-domain cookie security protocol
+        const res = await fetch('/api/auth/me', {
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
@@ -38,9 +38,8 @@ export default function ExecutiveDashboard() {
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/logout', {
-        method: 'POST',
-        credentials: 'include'
+      const res = await fetch('/api/logout', {
+        method: 'POST'
       });
       if (res.ok) {
         router.push('/admin');

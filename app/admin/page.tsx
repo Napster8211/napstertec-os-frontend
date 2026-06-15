@@ -8,12 +8,13 @@ export default function AdminGateway() {
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [loginError, setLoginError] = useState('');
   const [isChecking, setIsChecking] = useState(true);
+  const [isLoading, setIsLoading] = useState(false); // Tracks backend wake-up state
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
-          credentials: 'include',
+        // The URL is now relative. Vercel routes this securely to Render.
+        const res = await fetch('/api/auth/me', {
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
@@ -35,11 +36,12 @@ export default function AdminGateway() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
+    setIsLoading(true); // Fire up responsive UI loading state
+    
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/login', {
+      const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(loginForm)
       });
       
@@ -49,9 +51,11 @@ export default function AdminGateway() {
         router.push('/admin/dashboard');
       } else {
         setLoginError(data.error || 'Login failed.');
+        setIsLoading(false);
       }
     } catch (error) {
-      setLoginError('Server connection failed. Ensure the cloud engine is online.');
+      setLoginError('Server connection failed. Cloud engine may be booting.');
+      setIsLoading(false);
     }
   };
 
@@ -73,15 +77,27 @@ export default function AdminGateway() {
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">Admin ID</label>
-            <input required type="text" value={loginForm.username} onChange={(e) => setLoginForm({...loginForm, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+            <input required type="text" disabled={isLoading} value={loginForm.username} onChange={(e) => setLoginForm({...loginForm, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50" />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">Passcode</label>
-            <input required type="password" value={loginForm.password} onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+            <input required type="password" disabled={isLoading} value={loginForm.password} onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50" />
           </div>
           {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
-          <button type="submit" className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)]">
-            Initialize Uplink
+          
+          <button 
+            type="submit" 
+            disabled={isLoading}
+            className="w-full py-4 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800/50 text-white font-bold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] flex items-center justify-center gap-2"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Waking Cloud Engine (Up to 1m)...</span>
+              </>
+            ) : (
+              "Initialize Uplink"
+            )}
           </button>
         </form>
       </div>
