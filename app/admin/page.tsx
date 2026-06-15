@@ -8,13 +8,13 @@ export default function AdminGateway() {
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [loginError, setLoginError] = useState('');
   const [isChecking, setIsChecking] = useState(true);
-  const [isLoading, setIsLoading] = useState(false); // Tracks backend wake-up state
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // The URL is now relative. Vercel routes this securely to Render.
         const res = await fetch('/api/auth/me', {
+          credentials: 'include', // CRITICAL: Ensures browser sends cookie through proxy
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
@@ -36,12 +36,13 @@ export default function AdminGateway() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    setIsLoading(true); // Fire up responsive UI loading state
+    setIsLoading(true);
     
     try {
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // CRITICAL: Ensures browser accepts cookie from proxy
         body: JSON.stringify(loginForm)
       });
       

@@ -11,8 +11,8 @@ export default function ExecutiveDashboard() {
   useEffect(() => {
     const verifySession = async () => {
       try {
-        // Relative path call leverages the same-domain cookie security protocol
         const res = await fetch('/api/auth/me', {
+          credentials: 'include', // CRITICAL: Ensures browser sends cookie on page load
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
@@ -39,7 +39,8 @@ export default function ExecutiveDashboard() {
   const handleLogout = async () => {
     try {
       const res = await fetch('/api/logout', {
-        method: 'POST'
+        method: 'POST',
+        credentials: 'include' // CRITICAL: Allows system to clear the cookie
       });
       if (res.ok) {
         router.push('/admin');
