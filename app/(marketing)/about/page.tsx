@@ -20,28 +20,28 @@ export default async function AboutPage() {
   const apiTeam = await getLiveTeam();
 
   // The exact data from your reference image. 
-  // This acts as a bulletproof fallback until the database is fully populated with bios.
+  // This acts as a bulletproof fallback, linked perfectly to your local public folder.
   const fallbackTeam = [
     {
       id: '1',
       name: 'SAYIBU ALABANI',
       role: 'Founder & Technical Director',
       bio: 'Specializing in full-stack development, AI-powered systems, automation solutions, cybersecurity-focused platforms, and scalable digital infrastructure. Passionate about building modern technology solutions that help businesses innovate, improve efficiency, and grow through intelligent digital transformation.',
-      image: null // Replace with '/sayibu.jpg' once you add it to your public folder
+      image: '/team/napster.jpg'
     },
     {
       id: '2',
       name: 'HUSEIN ADAM',
       role: 'Marketing & Brand Communications Manager',
       bio: 'Responsible for building brand visibility, managing digital campaigns, and promoting innovative technology solutions across multiple platforms. Focused on strategic marketing, audience engagement, and positioning NapsterTec Group as a modern technology and digital solutions company.',
-      image: null // Replace with '/husein.jpg'
+      image: '/team/photo.jpg'
     },
     {
       id: '3',
       name: 'ABDUL-RAFIU ALHASSAN',
       role: 'Business Development & Client Relations Specialist',
       bio: 'Focused on helping businesses modernize their digital presence through innovative technology solutions. Skilled in client communication, relationship management, business outreach, and presenting tailored digital solutions that help organizations grow, improve efficiency, and strengthen their online presence.',
-      image: null // Replace with '/rafiu.jpg'
+      image: '/team/team.jpg'
     }
   ];
 
