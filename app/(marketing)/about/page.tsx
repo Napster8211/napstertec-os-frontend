@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 async function getLiveTeam() {
   try {
-    // Attempt to fetch from the live cloud engine
     const res = await fetch('https://napstertec-os-backend.onrender.com/api/public/team', { 
       cache: 'no-store' 
     });
@@ -19,8 +18,6 @@ async function getLiveTeam() {
 export default async function AboutPage() {
   const apiTeam = await getLiveTeam();
 
-  // The exact data from your reference image. 
-  // This acts as a bulletproof fallback, linked perfectly to your local public folder.
   const fallbackTeam = [
     {
       id: '1',
@@ -45,7 +42,8 @@ export default async function AboutPage() {
     }
   ];
 
- const displayTeam = fallbackTeam; // Temporarily force the static data
+  // The Smart Toggle: Uses live database data if it exists, otherwise uses the fallback
+  const displayTeam = apiTeam && apiTeam.length > 0 ? apiTeam : fallbackTeam;
 
   const values = [
     { title: "Zero Downtime Tolerance", description: "We architect systems that stay online. Reliability isn't a feature; it's the foundation." },
@@ -55,13 +53,11 @@ export default async function AboutPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 pt-24 pb-24 px-6 relative overflow-hidden">
-      {/* Background Glow Elements */}
       <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto relative z-10">
         
-        {/* 1. The Manifesto / Hero */}
         <div className="mb-24 mt-12 md:mt-20">
           <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-8 tracking-tight">
             Built for <span className="text-blue-500 shadow-blue-500/50">Scale.</span>
@@ -76,7 +72,6 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        {/* 2. Engineering Philosophy */}
         <div className="mb-24">
           <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Our Engineering Philosophy</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -89,7 +84,6 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        {/* 3. The Dynamic Leadership Grid (Matching the Image UI) */}
         <div className="mb-24">
           <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Core Leadership</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -108,7 +102,6 @@ export default async function AboutPage() {
                     </p>
                   </div>
                   
-                  {/* Profile Image Node */}
                   <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-800 border-2 border-slate-700 shrink-0 group">
                     {member.image || member.profileImage ? (
                       <Image 
@@ -134,7 +127,6 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        {/* 4. CTA */}
         <div className="text-center bg-gradient-to-b from-slate-900/80 to-slate-950 border border-slate-800 p-12 rounded-3xl">
           <h2 className="text-3xl font-bold text-white mb-4">Ready to upgrade your infrastructure?</h2>
           <p className="text-slate-400 mb-8 max-w-2xl mx-auto">

@@ -8,10 +8,17 @@ export default function TeamMatrix() {
   const [team, setTeam] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // Modal State
+  // Modal State upgraded with Bio and Profile Image
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState({ fullName: '', email: '', password: '', role: 'ENGINEER' });
+  const [formData, setFormData] = useState({ 
+    fullName: '', 
+    email: '', 
+    password: '', 
+    role: 'ENGINEER',
+    bio: '',
+    profileImage: ''
+  });
 
   const fetchTeam = async () => {
     const token = localStorage.getItem('os_token');
@@ -54,8 +61,8 @@ export default function TeamMatrix() {
       if (res.ok) {
         toast.success("Personnel Provisioned", { description: `${formData.fullName} has been granted system access.` });
         setIsModalOpen(false);
-        setFormData({ fullName: '', email: '', password: '', role: 'ENGINEER' });
-        fetchTeam(); // Refresh the table
+        setFormData({ fullName: '', email: '', password: '', role: 'ENGINEER', bio: '', profileImage: '' });
+        fetchTeam(); 
       } else {
         toast.error("Provisioning Failed", { description: data.error });
       }
@@ -75,7 +82,6 @@ export default function TeamMatrix() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 relative">
       
-      {/* Header */}
       <div className="flex justify-between items-end pb-6 border-b border-slate-800/60">
         <div>
           <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
@@ -95,7 +101,6 @@ export default function TeamMatrix() {
         </button>
       </div>
 
-      {/* Data Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-hidden backdrop-blur-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-400">
@@ -140,10 +145,9 @@ export default function TeamMatrix() {
         </div>
       </div>
 
-      {/* Provisioning Modal Overlay */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-lg font-bold text-white tracking-tight">Provision New Personnel</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-white transition-colors"><X size={20} /></button>
@@ -162,14 +166,26 @@ export default function TeamMatrix() {
                 <label className="block text-xs font-medium text-slate-400 mb-1">Temporary Password</label>
                 <input required type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1">Security Role</label>
+                  <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors">
+                    <option value="ENGINEER">Engineer</option>
+                    <option value="BUSINESS_DEVELOPMENT">Business Development</option>
+                    <option value="MARKETING">Marketing</option>
+                    <option value="CLIENT">Client Portal</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1">Local Image Path</label>
+                  <input type="text" placeholder="e.g., /team/photo.jpg" value={formData.profileImage} onChange={e => setFormData({...formData, profileImage: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Security Role</label>
-                <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors">
-                  <option value="ENGINEER">Engineer</option>
-                  <option value="BUSINESS_DEVELOPMENT">Business Development</option>
-                  <option value="MARKETING">Marketing</option>
-                  <option value="CLIENT">Client Portal</option>
-                </select>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Professional Bio</label>
+                <textarea rows={3} value={formData.bio} onChange={e => setFormData({...formData, bio: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors resize-none" />
               </div>
               
               <div className="pt-4 flex gap-3">
