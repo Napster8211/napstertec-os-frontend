@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Users, 
@@ -15,7 +15,15 @@ import {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
   if (pathname === '/admin') return null;
+
+  const handleLogout = () => {
+    // Destroy the local token to lock the OS
+    localStorage.removeItem('os_token');
+    router.push('/admin');
+  };
 
   const navGroups = [
     {
@@ -87,7 +95,10 @@ export default function Sidebar() {
 
       {/* User Footer & Logout */}
       <div className="p-4 border-t border-slate-900/50">
-        <button className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all">
+        <button 
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+        >
           <LogOut className="w-4 h-4" />
           Terminate Session
         </button>
