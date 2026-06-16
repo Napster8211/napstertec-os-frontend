@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 
 export default function AdminGateway() {
   const router = useRouter();
-  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  // FIXED: Changed 'username' to 'email' to match your Supabase database schema perfectly
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginError, setLoginError] = useState('');
   const [isChecking, setIsChecking] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +44,8 @@ export default function AdminGateway() {
     setIsLoading(true);
     
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/login', {
+      // FIXED: Added '/auth/' to the URL to match the newly deployed secure cloud engine route
+      const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(loginForm)
@@ -80,15 +82,29 @@ export default function AdminGateway() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-slate-400 mb-2">Admin ID</label>
-            <input required type="text" disabled={isLoading} value={loginForm.username} onChange={(e) => setLoginForm({...loginForm, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+            <label className="block text-sm font-medium text-slate-400 mb-2">Admin Email</label>
+            <input 
+              required 
+              type="email" 
+              disabled={isLoading} 
+              value={loginForm.email} 
+              onChange={(e) => setLoginForm({...loginForm, email: e.target.value})} 
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" 
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">Passcode</label>
-            <input required type="password" disabled={isLoading} value={loginForm.password} onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
+            <input 
+              required 
+              type="password" 
+              disabled={isLoading} 
+              value={loginForm.password} 
+              onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} 
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" 
+            />
           </div>
           {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
-          <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+          <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 hover:bg-blue-500 transition-colors text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
             {isLoading ? "Waking Cloud Engine..." : "Initialize Uplink"}
           </button>
         </form>

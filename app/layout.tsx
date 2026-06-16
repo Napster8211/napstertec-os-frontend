@@ -17,9 +17,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body className="bg-slate-950 text-slate-100 antialiased">
-        {/* The Root Layout is now a clean shell. 
-            The (marketing) layout and admin layout will handle their own UI. */}
+      <body className="bg-slate-950 text-slate-100 antialiased overflow-x-hidden w-full relative">
+        {/* The Root Layout is now a clean shell with a global containment field. 
+            The (marketing) layout and admin layout will handle their own UI without bleeding. */}
         {children}
       </body>
     </html>
