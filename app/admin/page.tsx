@@ -52,7 +52,6 @@ export default function AdminGateway() {
       const data = await res.json();
       
       if (res.ok && data.token) {
-        // Save the token locally and grant access
         localStorage.setItem('os_token', data.token);
         router.push('/admin/dashboard');
       } else {
@@ -60,7 +59,7 @@ export default function AdminGateway() {
         setIsLoading(false);
       }
     } catch (error) {
-      setLoginError('Server connection failed. Cloud engine may be booting.');
+      setLoginError('Server connection failed.');
       setIsLoading(false);
     }
   };
@@ -77,33 +76,20 @@ export default function AdminGateway() {
             <span className="text-blue-500 font-bold tracking-tighter text-xl">NT</span>
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight">OS Command</h1>
-          <p className="text-slate-400 mt-2 text-sm">Please authenticate to access internal systems.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">Admin ID</label>
-            <input required type="text" disabled={isLoading} value={loginForm.username} onChange={(e) => setLoginForm({...loginForm, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50" />
+            <input required type="text" disabled={isLoading} value={loginForm.username} onChange={(e) => setLoginForm({...loginForm, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">Passcode</label>
-            <input required type="password" disabled={isLoading} value={loginForm.password} onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50" />
+            <input required type="password" disabled={isLoading} value={loginForm.password} onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" />
           </div>
           {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
-          
-          <button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full py-4 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800/50 text-white font-bold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] flex items-center justify-center gap-2"
-          >
-            {isLoading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Waking Cloud Engine (Up to 1m)...</span>
-              </>
-            ) : (
-              "Initialize Uplink"
-            )}
+          <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+            {isLoading ? "Waking Cloud Engine..." : "Initialize Uplink"}
           </button>
         </form>
       </div>
