@@ -45,7 +45,7 @@ export default async function AboutPage() {
     }
   ];
 
-  const displayTeam = apiTeam || fallbackTeam;
+ const displayTeam = fallbackTeam; // Temporarily force the static data
 
   const values = [
     { title: "Zero Downtime Tolerance", description: "We architect systems that stay online. Reliability isn't a feature; it's the foundation." },
