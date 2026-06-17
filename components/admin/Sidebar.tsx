@@ -10,7 +10,8 @@ import {
   BarChart3, 
   ShieldCheck, 
   Settings, 
-  LogOut 
+  LogOut,
+  ShieldAlert // <-- Added import
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -39,6 +40,7 @@ export default function Sidebar() {
         { name: 'CRM & Leads', icon: Users, path: '/admin/crm' },
         { name: 'Projects', icon: Briefcase, path: '/admin/projects' },
         { name: 'Deployments', icon: TerminalSquare, path: '/admin/deployments' },
+        { name: 'Support', icon: ShieldAlert, path: '/admin/support' }, // <-- Added Support Matrix
       ]
     },
     {
