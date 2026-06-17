@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 
 export default function AdminGateway() {
   const router = useRouter();
-  // FIXED: Changed 'username' to 'email' to match your Supabase database schema perfectly
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginError, setLoginError] = useState('');
   const [isChecking, setIsChecking] = useState(true);
@@ -25,8 +24,15 @@ export default function AdminGateway() {
             'Authorization': `Bearer ${token}`
           }
         });
+        
         if (res.ok) {
-          router.push('/admin/dashboard');
+          const data = await res.json();
+          // Smart Routing Matrix: Background Token Check
+          if (data.user && data.user.role === 'CLIENT') {
+            router.push('/portal');
+          } else {
+            router.push('/admin/dashboard');
+          }
         } else {
           localStorage.removeItem('os_token');
           setIsChecking(false);
@@ -44,7 +50,6 @@ export default function AdminGateway() {
     setIsLoading(true);
     
     try {
-      // FIXED: Added '/auth/' to the URL to match the newly deployed secure cloud engine route
       const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,7 +60,13 @@ export default function AdminGateway() {
       
       if (res.ok && data.token) {
         localStorage.setItem('os_token', data.token);
-        router.push('/admin/dashboard');
+        
+        // Smart Routing Matrix: Active Login
+        if (data.role === 'CLIENT') {
+          router.push('/portal');
+        } else {
+          router.push('/admin/dashboard');
+        }
       } else {
         setLoginError(data.error || 'Login failed.');
         setIsLoading(false);
@@ -82,7 +93,7 @@ export default function AdminGateway() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-slate-400 mb-2">Admin Email</label>
+            <label className="block text-sm font-medium text-slate-400 mb-2">Secure Email</label>
             <input 
               required 
               type="email" 
