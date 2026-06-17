@@ -3,54 +3,87 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { Briefcase, LayoutGrid, AlertCircle, Clock, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
 
 export default function ExecutiveDashboard() {
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [userData, setUserData] = useState<any>(null);
+  
+  // Live Telemetry State
+  const [metrics, setMetrics] = useState({
+    activeProjects: 0,
+    deployedProjects: 0,
+    totalLeads: 0,
+    wonLeads: 0
+  });
+  const [urgentProjects, setUrgentProjects] = useState<any[]>([]);
+  const [recentLeads, setRecentLeads] = useState<any[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
 
   useEffect(() => {
-    const verifySession = async () => {
-      console.log("[FRONTEND CATCHER] 🔍 Starting session verification...");
+    const initializeCommandCenter = async () => {
       const token = localStorage.getItem('os_token');
-      
       if (!token) {
-        console.warn("[FRONTEND CATCHER] ⚠️ No token found. Evacuating to login.");
         router.push('/admin');
         return;
       }
 
       try {
-        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+        // 1. Verify Clearance
+        const authRes = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        if (res.ok) {
-          const data = await res.json();
-          setUserData(data.user);
-          setIsAuthorized(true);
+        if (!authRes.ok) throw new Error("Clearance Revoked");
+        const authData = await authRes.json();
+        setUserData(authData.user);
+        setIsAuthorized(true);
+
+        // 2. Fetch Live Telemetry (Projects & Leads)
+        const [projectsRes, leadsRes] = await Promise.all([
+          fetch('https://napstertec-os-backend.onrender.com/api/projects', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('https://napstertec-os-backend.onrender.com/api/leads', { headers: { 'Authorization': `Bearer ${token}` } })
+        ]);
+
+        if (projectsRes.ok && leadsRes.ok) {
+          const pData = await projectsRes.json();
+          const lData = await leadsRes.json();
+
+          // Calculate Metrics
+          const projects = pData.projects || [];
+          const leads = lData.leads || [];
           
-          // Fire the new Sonner notification system!
-          toast.success(`Welcome back, ${data.user.fullName}`, {
-            description: "Security clearance verified. OS Command is online.",
+          setMetrics({
+            activeProjects: projects.filter((p: any) => p.status !== 'DEPLOYED').length,
+            deployedProjects: projects.filter((p: any) => p.status === 'DEPLOYED').length,
+            totalLeads: leads.length,
+            wonLeads: leads.filter((l: any) => l.status === 'CLOSED_WON').length
           });
 
-        } else {
-          localStorage.removeItem('os_token');
-          router.push('/admin'); 
+          // Sort for urgent priorities (closest deadlines)
+          const upcoming = projects
+            .filter((p: any) => p.deadline && p.status !== 'DEPLOYED')
+            .sort((a: any, b: any) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime())
+            .slice(0, 3);
+          setUrgentProjects(upcoming);
+
+          // Get most recent leads
+          setRecentLeads(leads.slice(0, 3));
         }
+
       } catch (error) {
-        console.error("Dashboard Auth Error:", error);
+        localStorage.removeItem('os_token');
         router.push('/admin');
+      } finally {
+        setIsLoadingData(false);
       }
     };
 
-    verifySession();
+    initializeCommandCenter();
   }, [router]);
 
-  // Clean, dark-mode loading state
   if (!isAuthorized) {
     return (
       <div className="flex h-[70vh] items-center justify-center">
@@ -63,49 +96,109 @@ export default function ExecutiveDashboard() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-8 animate-in fade-in duration-500 relative">
       
-      {/* Header Matrix - Duplicate Terminate Session button removed */}
-      <div className="pb-6 border-b border-slate-800/60">
-        <h1 className="text-3xl font-bold text-white tracking-tight">Executive Overview</h1>
-        <p className="text-slate-400 mt-1 text-sm">
-          Welcome back, <span className="text-blue-400 font-medium">{userData?.fullName}</span>. 
-          Clearance Level: <span className="font-mono text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 ml-2">
-            {userData?.role?.replace(/_/g, ' ')}
-          </span>
-        </p>
+      {/* Header Matrix */}
+      <div className="pb-6 border-b border-slate-800/60 flex justify-between items-end">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Executive Overview</h1>
+          <p className="text-slate-400 mt-1 text-sm flex items-center gap-2">
+            Welcome back, <span className="text-blue-400 font-medium">{userData?.fullName}</span>. 
+            <span className="font-mono text-xs bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300">
+              {userData?.role?.replace(/_/g, ' ')}
+            </span>
+          </p>
+        </div>
       </div>
 
       {/* KPI Telemetry Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { title: 'Total Active Projects', value: '--', desc: 'Syncing telemetry...' },
-          { title: 'Leads Pipeline', value: '--', desc: 'Syncing telemetry...' },
-          { title: 'Monthly Deployment Rate', value: '--', desc: 'Syncing telemetry...' },
-          { title: 'System Health', value: '100%', desc: 'All nodes operational' }
+          { title: 'Active Builds', value: isLoadingData ? '--' : metrics.activeProjects, desc: 'Projects in development', icon: <LayoutGrid size={16} className="text-blue-400" /> },
+          { title: 'Total Deployments', value: isLoadingData ? '--' : metrics.deployedProjects, desc: 'Successfully shipped', icon: <ArrowUpRight size={16} className="text-emerald-400" /> },
+          { title: 'CRM Pipeline', value: isLoadingData ? '--' : metrics.totalLeads, desc: 'Total prospects acquired', icon: <Briefcase size={16} className="text-purple-400" /> },
+          { title: 'Win Rate', value: isLoadingData ? '--' : `${metrics.totalLeads > 0 ? Math.round((metrics.wonLeads / metrics.totalLeads) * 100) : 0}%`, desc: 'Leads closed/won', icon: <AlertCircle size={16} className="text-amber-400" /> }
         ].map((kpi, i) => (
-          <div key={i} className="p-6 bg-slate-900/40 border border-slate-800/80 rounded-xl backdrop-blur-sm hover:border-blue-500/20 transition-all group">
-            <p className="text-sm font-medium text-slate-500 group-hover:text-slate-400 transition-colors">{kpi.title}</p>
-            <div className="text-3xl font-bold text-white my-1 tracking-tight">{kpi.value}</div>
-            <p className={`text-xs font-mono ${kpi.value === '100%' ? 'text-emerald-400' : 'text-blue-400'}`}>{kpi.desc}</p>
+          <div key={i} className="p-6 bg-slate-900/40 border border-slate-800/80 rounded-xl backdrop-blur-sm hover:border-blue-500/20 transition-all group flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-medium text-slate-500 group-hover:text-slate-400 transition-colors">{kpi.title}</p>
+              <div className="p-2 bg-slate-950 rounded-lg border border-slate-800">{kpi.icon}</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-white tracking-tight">{kpi.value}</div>
+              <p className="text-xs font-mono text-slate-500 mt-1">{kpi.desc}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Placeholder for future Modules */}
-      <div className="bg-slate-900/20 border border-slate-800/60 rounded-xl p-8 min-h-[400px] flex items-center justify-center relative overflow-hidden">
-        {/* Futuristic grid background */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+      {/* Action Modules */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
-        <div className="text-center space-y-3 relative z-10">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-500/10 mb-2 border border-blue-500/20">
-            <span className="text-blue-500 text-xl">⚡</span>
+        {/* Urgent Deadlines Module */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Clock size={18} className="text-blue-500" /> Priority Deadlines
+            </h3>
+            <Link href="/admin/projects" className="text-xs text-blue-400 hover:text-blue-300 transition-colors">View Matrix</Link>
           </div>
-          <div className="text-slate-300 font-medium tracking-tight text-lg">System Core Online</div>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
-            The command center is awaiting modular expansion. Select an operation from your global matrix to initiate data rendering.
-          </p>
+          
+          <div className="space-y-4">
+            {isLoadingData ? (
+              <div className="animate-pulse flex space-x-4"><div className="flex-1 space-y-4 py-1"><div className="h-4 bg-slate-800 rounded w-3/4"></div></div></div>
+            ) : urgentProjects.length === 0 ? (
+              <p className="text-sm text-slate-500 text-center py-4">No upcoming deadlines detected.</p>
+            ) : (
+              urgentProjects.map((project) => (
+                <div key={project.id} className="flex justify-between items-center p-3 bg-slate-950 border border-slate-800/50 rounded-lg">
+                  <div>
+                    <p className="text-sm font-bold text-slate-200">{project.title}</p>
+                    <p className="text-xs text-slate-500 font-mono mt-0.5">{project.status}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-amber-400">
+                      {new Date(project.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
+
+        {/* Recent Leads Module */}
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Briefcase size={18} className="text-blue-500" /> Pipeline Activity
+            </h3>
+            <Link href="/admin/crm" className="text-xs text-blue-400 hover:text-blue-300 transition-colors">View CRM</Link>
+          </div>
+          
+          <div className="space-y-4">
+            {isLoadingData ? (
+              <div className="animate-pulse flex space-x-4"><div className="flex-1 space-y-4 py-1"><div className="h-4 bg-slate-800 rounded w-3/4"></div></div></div>
+            ) : recentLeads.length === 0 ? (
+              <p className="text-sm text-slate-500 text-center py-4">Pipeline empty. Awaiting new targets.</p>
+            ) : (
+              recentLeads.map((lead) => (
+                <div key={lead.id} className="flex justify-between items-center p-3 bg-slate-950 border border-slate-800/50 rounded-lg">
+                  <div>
+                    <p className="text-sm font-bold text-slate-200">{lead.companyName}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{lead.contactPerson}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-mono font-bold px-2 py-1 rounded border bg-slate-900 border-slate-700 text-slate-400 uppercase">
+                      {lead.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
       </div>
 
     </div>
