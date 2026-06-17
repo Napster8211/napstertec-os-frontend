@@ -3,25 +3,28 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ShieldCheck, Activity, Clock, Link as LinkIcon, GitBranch, Users, CheckCircle2, LayoutGrid } from 'lucide-react';
+import { ShieldCheck, Activity, Clock, Link as LinkIcon, GitBranch, Users, LayoutGrid, MessageSquarePlus, Send, AlertCircle } from 'lucide-react';
 
-export default function ClientPortal() {
+export default function AirGappedClientPortal() {
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [userData, setUserData] = useState<any>(null);
   const [project, setProject] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Support Ticket State
+  const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
+  const [ticketForm, setTicketForm] = useState({ subject: '', description: '', priority: 'NORMAL' });
 
   useEffect(() => {
     const fetchClientTelemetry = async () => {
       const token = localStorage.getItem('os_token');
       if (!token) {
-        router.push('/admin');
+        router.push('/admin'); // Redirect to login gateway
         return;
       }
 
       try {
-        // 1. Verify clearance level
         const authRes = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -29,8 +32,9 @@ export default function ClientPortal() {
         if (!authRes.ok) throw new Error("Clearance Revoked");
         const authData = await authRes.json();
         
+        // Strict Air-Gap Verification
         if (authData.user.role !== 'CLIENT') {
-          toast.error("Restricted Access", { description: "You do not have client clearance." });
+          toast.error("Restricted", { description: "Portal reserved for active clients." });
           router.push('/admin/dashboard');
           return;
         }
@@ -38,7 +42,6 @@ export default function ClientPortal() {
         setUserData(authData.user);
         setIsAuthorized(true);
 
-        // 2. Fetch specific project telemetry
         const projectRes = await fetch('https://napstertec-os-backend.onrender.com/api/client/project', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -59,6 +62,39 @@ export default function ClientPortal() {
     fetchClientTelemetry();
   }, [router]);
 
+  const handleTicketSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!project) {
+      toast.error("Action Denied", { description: "Cannot submit tickets without an active project." });
+      return;
+    }
+
+    setIsSubmittingTicket(true);
+    const token = localStorage.getItem('os_token');
+
+    try {
+      const res = await fetch('https://napstertec-os-backend.onrender.com/api/client/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          ...ticketForm,
+          projectId: project.id
+        })
+      });
+
+      if (res.ok) {
+        toast.success("Ticket Transmitted", { description: "The engineering squad has been notified." });
+        setTicketForm({ subject: '', description: '', priority: 'NORMAL' });
+      } else {
+        toast.error("Transmission Failed", { description: "Could not route ticket to server." });
+      }
+    } catch (error) {
+      toast.error("System Error");
+    } finally {
+      setIsSubmittingTicket(false);
+    }
+  };
+
   const getStatusDisplay = (status: string) => {
     switch (status) {
       case 'PLANNING': return { text: 'Architecture Planning', color: 'text-slate-400', bg: 'bg-slate-500/10', border: 'border-slate-500/20' };
@@ -72,7 +108,7 @@ export default function ClientPortal() {
 
   if (!isAuthorized || isLoading) {
     return (
-      <div className="flex h-screen bg-slate-950 items-center justify-center">
+      <div className="flex h-screen bg-[#020617] items-center justify-center">
         <div className="text-blue-500/50 font-mono text-sm tracking-widest flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
           ESTABLISHING SECURE CONNECTION...
@@ -82,18 +118,21 @@ export default function ClientPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans p-6 md:p-12 selection:bg-blue-500/30">
-      <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-700 mt-10">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 md:p-12 relative overflow-hidden">
+      {/* Background glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/5 blur-[120px] rounded-full pointer-events-none" />
+
+      <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-700 mt-4 relative z-10">
         
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-800/60">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <ShieldCheck className="text-emerald-500" size={28} />
-              <h1 className="text-3xl font-bold text-white tracking-tight">Client Telemetry Portal</h1>
+              <ShieldCheck className="text-blue-500" size={28} />
+              <h1 className="text-3xl font-bold text-white tracking-tight">Client Portal</h1>
             </div>
             <p className="text-slate-400 text-sm">
-              Securely tracking deployment pipeline for <span className="text-emerald-400 font-medium">{project?.lead?.companyName || userData.fullName}</span>.
+              Secure telemetry and support hub for <span className="text-blue-400 font-medium">{project?.lead?.companyName || userData.fullName}</span>.
             </p>
           </div>
           <button onClick={() => { localStorage.removeItem('os_token'); router.push('/admin'); }} className="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-sm font-medium transition-colors text-slate-300">
@@ -101,23 +140,20 @@ export default function ClientPortal() {
           </button>
         </div>
 
-        {/* Dynamic Project Rendering */}
         {!project ? (
           <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
             <LayoutGrid className="text-slate-600 mb-4" size={48} />
             <h2 className="text-xl font-bold text-white mb-2">Awaiting Project Initialization</h2>
             <p className="text-slate-500 max-w-md">
-              Your software infrastructure is currently being provisioned by the NapsterTec engineering team. Real-time telemetry will appear here once development begins.
+              Your software infrastructure is currently being provisioned by the NapsterTec team. Real-time telemetry will appear here once development begins.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
-            {/* Main Project Details (Left Column, spans 2) */}
+            {/* Left Column: Project Details & Links */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6 backdrop-blur-sm relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
-                
+              <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6 backdrop-blur-sm relative overflow-hidden">
                 <h2 className="text-2xl font-bold text-white tracking-tight mb-2 relative z-10">{project.title}</h2>
                 
                 <div className="flex items-center gap-2 mb-6 relative z-10">
@@ -160,29 +196,58 @@ export default function ClientPortal() {
               </div>
             </div>
 
-            {/* Sidebar (Right Column) */}
+            {/* Right Column: Support Ticketing & Team */}
             <div className="space-y-6">
               
-              {/* Deadline & Timeline */}
+              {/* Support Matrix Module */}
+              <div className="bg-slate-900/40 border border-blue-900/30 rounded-xl p-6 relative overflow-hidden group">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-transparent pointer-events-none" />
+                <h3 className="text-sm font-bold text-slate-200 border-b border-slate-800/50 pb-3 mb-4 flex items-center gap-2 relative z-10">
+                  <MessageSquarePlus size={16} className="text-blue-500" /> Technical Support
+                </h3>
+                
+                <form onSubmit={handleTicketSubmit} className="space-y-4 relative z-10">
+                  <div>
+                    <input required type="text" placeholder="Issue Subject" value={ticketForm.subject} onChange={e => setTicketForm({...ticketForm, subject: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 transition-colors" />
+                  </div>
+                  <div>
+                    <select value={ticketForm.priority} onChange={e => setTicketForm({...ticketForm, priority: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 transition-colors cursor-pointer">
+                      <option value="LOW">Low Priority (Question / Typo)</option>
+                      <option value="NORMAL">Normal Priority (Feature Update)</option>
+                      <option value="URGENT">Urgent (System Offline / Bug)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <textarea required rows={3} placeholder="Describe the issue or request in detail..." value={ticketForm.description} onChange={e => setTicketForm({...ticketForm, description: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 transition-colors resize-none" />
+                  </div>
+                  <button type="submit" disabled={isSubmittingTicket} className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-md flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)] disabled:opacity-50">
+                    {isSubmittingTicket ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Send size={14} /> Submit Ticket</>}
+                  </button>
+                  <p className="text-[10px] text-slate-500 text-center flex items-center justify-center gap-1 mt-2">
+                    <AlertCircle size={10} /> Routed directly to engineering squad
+                  </p>
+                </form>
+              </div>
+
+              {/* Deadline Module */}
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6">
                 <h3 className="text-sm font-bold text-slate-300 border-b border-slate-800/50 pb-3 mb-4 flex items-center gap-2">
                   <Clock size={16} className="text-amber-500" /> Target Delivery
                 </h3>
                 {project.deadline ? (
-                  <div className="text-2xl font-bold text-white tracking-tight">
+                  <div className="text-xl font-bold text-white tracking-tight">
                     {new Date(project.deadline).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </div>
                 ) : (
-                  <p className="text-slate-500 text-sm">Timeline currently under review by engineering team.</p>
+                  <p className="text-slate-500 text-sm">Timeline currently under review.</p>
                 )}
               </div>
 
-              {/* Assigned Team */}
+              {/* Assigned Team Module */}
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-6">
                 <h3 className="text-sm font-bold text-slate-300 border-b border-slate-800/50 pb-3 mb-4 flex items-center gap-2">
-                  <Users size={16} className="text-blue-500" /> Dedicated Engineering Squad
+                  <Users size={16} className="text-blue-500" /> Dedicated Squad
                 </h3>
-                
                 {project.team && project.team.length > 0 ? (
                   <div className="space-y-4">
                     {project.team.map((member: any, i: number) => (
@@ -198,7 +263,7 @@ export default function ClientPortal() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-slate-500 text-sm italic">Engineers are currently being allocated to this build.</p>
+                  <p className="text-slate-500 text-sm italic">Engineers are being allocated.</p>
                 )}
               </div>
 
