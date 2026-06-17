@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link'; // <-- ADDED: Next.js Link for routing
 // FIXED: Swapped the 'Github' brand icon for the universally supported 'GitBranch' icon
 import { LayoutGrid, Plus, MoreVertical, Calendar, Link as LinkIcon, GitBranch, Users, Building2, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -155,7 +156,12 @@ export default function ProjectMatrix() {
             
             <div className="flex justify-between items-start mb-4">
               <div>
-                <h3 className="text-lg font-bold text-white tracking-tight">{project.title}</h3>
+                {/* UPGRADED: Clickable Title Routes to Command Center */}
+                <Link href={`/admin/projects/${project.id}`}>
+                  <h3 className="text-lg font-bold text-white tracking-tight hover:text-blue-400 transition-colors cursor-pointer">
+                    {project.title}
+                  </h3>
+                </Link>
                 {project.lead && (
                   <span className="flex items-center gap-1.5 text-xs text-blue-400 mt-1 font-medium">
                     <Building2 size={12} /> {project.lead.companyName}
@@ -211,7 +217,6 @@ export default function ProjectMatrix() {
 
                 <div className="flex gap-2">
                   <button className={`p-1.5 rounded-md transition-colors ${project.repoUrl ? 'bg-slate-800 text-white hover:bg-slate-700' : 'text-slate-700 cursor-not-allowed'}`} title="Repository">
-                    {/* FIXED: Using GitBranch instead of Github */}
                     <GitBranch size={14} />
                   </button>
                   <button className={`p-1.5 rounded-md transition-colors ${project.deploymentUrl ? 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20' : 'text-slate-700 cursor-not-allowed'}`} title="Live Deployment">
