@@ -74,7 +74,8 @@ export default function EnterpriseClientPortal() {
             invoices: projectData.project.invoices || [],
             gallery: projectData.project.gallery || [],
             meetings: projectData.project.meetings || [],
-            team: projectData.project.team || []
+            team: projectData.project.team || [],
+            activities: projectData.project.activities || []
           });
           
           if (projectData.project.messages && projectData.project.messages.length > 0) {
@@ -321,6 +322,31 @@ export default function EnterpriseClientPortal() {
                     </div>
                   )}
                 </div>
+
+                {/* RESTORED: Activity Logs Widget */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 sm:p-8">
+                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
+                    <Activity size={16} className="text-blue-500" /> System Activity Logs
+                  </h3>
+                  <div className="space-y-5 relative before:absolute before:inset-0 before:ml-2 before:-translate-x-px before:h-full before:w-0.5 before:bg-slate-800">
+                    {[
+                      { text: 'Milestone Updated: Design Phase', time: 'Today 10:30 AM', icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-[#020617]' },
+                      { text: 'Invoice #002 generated', time: 'Yesterday', icon: CreditCard, color: 'text-blue-500', bg: 'bg-[#020617]' },
+                      { text: 'Document uploaded: Brand.zip', time: 'Oct 12', icon: UploadCloud, color: 'text-amber-500', bg: 'bg-[#020617]' }
+                    ].map((act, i) => (
+                      <div key={i} className="relative flex items-start gap-4">
+                        <div className={`w-4 h-4 rounded-full border-2 border-[#020617] flex items-center justify-center shrink-0 z-10 mt-0.5 ${act.bg}`}>
+                           <act.icon size={12} className={act.color} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-slate-300">{act.text}</p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">{act.time}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
               </div>
             </div>
           )}
@@ -506,7 +532,7 @@ export default function EnterpriseClientPortal() {
                   </div>
                 )}
                 
-                {/* NEW: Enterprise Payment Gateway Trust Badge */}
+                {/* Enterprise Payment Gateway Trust Badge */}
                 <div className="mt-6 pt-6 border-t border-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <ShieldCheck size={16} className="text-emerald-500" />
