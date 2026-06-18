@@ -158,6 +158,7 @@ export default function EnterpriseClientPortal() {
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans relative overflow-hidden flex flex-col">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
+      {/* GLOBAL SEARCH OVERLAY */}
       {isSearchOpen && (
         <div className="fixed inset-0 z-[100] bg-[#020617]/80 backdrop-blur-sm flex justify-center pt-24 px-4 animate-in fade-in duration-200">
           <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col h-max max-h-[70vh]">
@@ -185,6 +186,7 @@ export default function EnterpriseClientPortal() {
         </div>
       )}
 
+      {/* LIGHTBOX */}
       {selectedImage && (
         <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center animate-in fade-in duration-200">
           <button onClick={() => setSelectedImage(null)} className="absolute top-6 right-6 text-slate-400 hover:text-white bg-slate-900/50 p-3 rounded-full transition-all"><X size={24} /></button>
@@ -319,18 +321,11 @@ export default function EnterpriseClientPortal() {
                     </div>
                   )}
                 </div>
-
-                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
-                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Activity Logs</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-3"><CheckCircle2 size={14} className="mt-0.5 text-emerald-500" /><div><p className="text-xs text-slate-300">Project Initialized</p><p className="text-[10px] text-slate-500 mt-0.5">System Update</p></div></div>
-                  </div>
-                </div>
               </div>
             </div>
           )}
 
-          {/* --- TAB: COMMUNICATION HUB --- */}
+          {/* TAB: COMMUNICATION HUB */}
           {activeTab === 'COMMUNICATION' && (
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[650px]">
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-6">
@@ -441,6 +436,7 @@ export default function EnterpriseClientPortal() {
           {/* TAB: DOCUMENTS & INVOICES */}
           {activeTab === 'DOCUMENTS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
               <div className="space-y-6">
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
                   <div className="flex justify-between items-center mb-6">
@@ -479,15 +475,15 @@ export default function EnterpriseClientPortal() {
                 </div>
               </div>
 
-              <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+              <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 flex flex-col">
                 <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2"><CreditCard size={18} className="text-emerald-500"/> Invoice Center</h3>
                 {project?.invoices?.length === 0 ? (
-                  <div className="border-2 border-dashed border-slate-800 rounded-xl p-12 text-center text-slate-500">
+                  <div className="flex-1 border-2 border-dashed border-slate-800 rounded-xl p-12 text-center text-slate-500 flex flex-col items-center justify-center">
                     <CreditCard size={32} className="mx-auto mb-3 opacity-50" />
                     <p className="text-sm font-medium">No invoices generated for this project.</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-3 flex-1">
                     {project?.invoices?.map((inv: any, i: number) => (
                       <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-950 border border-slate-800/60 rounded-xl hover:border-emerald-500/30 transition-colors gap-4">
                         <div>
@@ -500,7 +496,7 @@ export default function EnterpriseClientPortal() {
                         <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 w-full sm:w-auto">
                           <span className="text-sm font-bold text-slate-200">{inv.amount || 'GHS 0.00'}</span>
                           {inv.status === 'PENDING' ? (
-                            <button className="text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg transition-colors shadow-lg">Pay Securely</button>
+                            <button className="text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-lg transition-colors shadow-lg">Checkout</button>
                           ) : (
                             <button className="text-[10px] text-slate-400 hover:text-white border border-slate-700 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition-colors">Download PDF</button>
                           )}
@@ -509,6 +505,20 @@ export default function EnterpriseClientPortal() {
                     ))}
                   </div>
                 )}
+                
+                {/* NEW: Enterprise Payment Gateway Trust Badge */}
+                <div className="mt-6 pt-6 border-t border-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-emerald-500" />
+                    <span className="text-xs text-slate-400">256-bit Encrypted Transactions</span>
+                  </div>
+                  <div className="flex items-center gap-2 opacity-60 hover:opacity-100 grayscale hover:grayscale-0 transition-all duration-300">
+                    <div className="px-3 py-1 bg-[#020617] border border-slate-800 rounded-md text-[10px] font-black tracking-widest text-blue-400">PAYSTACK</div>
+                    <div className="px-3 py-1 bg-[#020617] border border-slate-800 rounded-md text-[10px] font-black tracking-widest text-indigo-400">STRIPE</div>
+                    <div className="px-3 py-1 bg-[#020617] border border-slate-800 rounded-md text-[10px] font-black tracking-widest text-amber-500">FLUTTERWAVE</div>
+                  </div>
+                </div>
+
               </div>
             </div>
           )}
