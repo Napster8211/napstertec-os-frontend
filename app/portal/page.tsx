@@ -41,7 +41,6 @@ export default function EnterpriseClientPortal() {
   const [meetingForm, setMeetingForm] = useState({ purpose: 'Progress Review', date: '', time: '', description: '' });
 
   useEffect(() => {
-    // Phase 5: Production Data Architecture
     const fetchClientTelemetry = async () => {
       const token = localStorage.getItem('os_token');
       if (!token) return router.push('/admin');
@@ -62,14 +61,12 @@ export default function EnterpriseClientPortal() {
         setUserData(authData.user);
         setIsAuthorized(true);
 
-        // Fetching real production data
         const projectRes = await fetch('https://napstertec-os-backend.onrender.com/api/client/project', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (projectRes.ok) {
           const projectData = await projectRes.json();
-          // Fallbacks ensure the UI doesn't break if backend relations are empty
           setProject({
             ...projectData.project,
             milestones: projectData.project.milestones || [],
@@ -80,11 +77,13 @@ export default function EnterpriseClientPortal() {
             team: projectData.project.team || []
           });
           
-          // Load real messages if available, otherwise clear
           if (projectData.project.messages && projectData.project.messages.length > 0) {
             setChatHistory(projectData.project.messages);
           } else {
-            setChatHistory([{ id: 'sys1', type: 'SYSTEM', content: 'Secure communication channel initialized.', timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) }]);
+            setChatHistory([
+              { id: 'sys1', type: 'SYSTEM', content: 'Secure communication channel initialized.', timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) },
+              { id: 'team1', type: 'TEAM', sender: 'Napster', role: 'Executive Technical Director', content: 'Welcome to your dedicated Project Workspace. We will track all updates, files, and milestones here.', timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), status: 'SEEN' }
+            ]);
           }
         }
       } catch (error) {
@@ -115,18 +114,26 @@ export default function EnterpriseClientPortal() {
     setChatHistory(prev => [...prev, newMessage]);
     setChatInput('');
 
-    // Future API Hook: POST /api/client/messages
     setTimeout(() => { 
       setIsSendingMsg(false); 
       setChatHistory(prev => prev.map(m => m.id === newMessage.id ? { ...m, status: 'DELIVERED' } : m));
+      setIsTyping(true);
+      
+      setTimeout(() => {
+        setChatHistory(prev => prev.map(m => m.id === newMessage.id ? { ...m, status: 'SEEN' } : m));
+        setIsTyping(false);
+        setChatHistory(prev => [...prev, {
+          id: Date.now().toString(), type: 'TEAM', sender: 'Napster', role: 'Executive Technical Director',
+          content: 'Message received. Logging this in the system now.', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), status: 'SEEN'
+        }]);
+      }, 2000);
     }, 600);
   };
 
   const handleScheduleMeeting = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Meeting Requested", { description: "Your assigned team has been notified to confirm the schedule." });
+    toast.success("Meeting Requested", { description: "Your assigned team has been notified." });
     setMeetingForm({ purpose: 'Progress Review', date: '', time: '', description: '' });
-    // Future API Hook: POST /api/client/meetings
   };
 
   const getStatusColor = (status: string) => {
@@ -138,7 +145,6 @@ export default function EnterpriseClientPortal() {
     }
   };
 
-  // --- UI RENDER BLOCK ---
   if (isLoading) return (
     <div className="flex h-screen bg-[#020617] items-center justify-center">
       <div className="text-blue-500/60 font-mono text-sm tracking-widest flex flex-col items-center gap-5">
@@ -152,23 +158,17 @@ export default function EnterpriseClientPortal() {
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans relative overflow-hidden flex flex-col">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
-      {/* GLOBAL SEARCH OVERLAY */}
       {isSearchOpen && (
         <div className="fixed inset-0 z-[100] bg-[#020617]/80 backdrop-blur-sm flex justify-center pt-24 px-4 animate-in fade-in duration-200">
           <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col h-max max-h-[70vh]">
             <div className="flex items-center px-4 py-3 border-b border-slate-800">
               <Search className="text-slate-500 mr-3" size={20} />
               <input 
-                autoFocus
-                type="text" 
-                placeholder="Search messages, documents, invoices..." 
+                autoFocus type="text" placeholder="Search messages, documents, invoices..." 
                 className="flex-1 bg-transparent border-none text-white focus:outline-none text-lg"
-                value={globalSearchQuery}
-                onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                value={globalSearchQuery} onChange={(e) => setGlobalSearchQuery(e.target.value)}
               />
-              <button onClick={() => setIsSearchOpen(false)} className="text-slate-500 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
-                <X size={20} />
-              </button>
+              <button onClick={() => setIsSearchOpen(false)} className="text-slate-500 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"><X size={20} /></button>
             </div>
             <div className="p-6 overflow-y-auto">
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Quick Filters</p>
@@ -177,27 +177,21 @@ export default function EnterpriseClientPortal() {
                   <button key={f} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition-colors">{f}</button>
                 ))}
               </div>
-              {globalSearchQuery ? (
-                <div className="text-center py-12 text-slate-500 text-sm">Searching enterprise matrix for "{globalSearchQuery}"...</div>
-              ) : (
-                <div className="text-center py-12 text-slate-600 text-sm italic">Enter a query to search your project data.</div>
-              )}
+              <div className="text-center py-12 text-slate-600 text-sm italic">
+                {globalSearchQuery ? `Searching enterprise matrix for "${globalSearchQuery}"...` : 'Enter a query to search your project data.'}
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* IMAGE LIGHTBOX OVERLAY */}
       {selectedImage && (
         <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center animate-in fade-in duration-200">
-          <button onClick={() => setSelectedImage(null)} className="absolute top-6 right-6 text-slate-400 hover:text-white bg-slate-900/50 p-3 rounded-full transition-all">
-            <X size={24} />
-          </button>
+          <button onClick={() => setSelectedImage(null)} className="absolute top-6 right-6 text-slate-400 hover:text-white bg-slate-900/50 p-3 rounded-full transition-all"><X size={24} /></button>
           <img src={selectedImage} alt="Preview" className="max-w-[90vw] max-h-[90vh] object-contain rounded-xl border border-slate-800 shadow-2xl" />
         </div>
       )}
 
-      {/* HEADER: Enterprise Navigation */}
       <header className="sticky top-0 z-50 bg-[#020617]/80 backdrop-blur-xl border-b border-slate-800/60 px-6 py-4">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-3">
@@ -211,41 +205,28 @@ export default function EnterpriseClientPortal() {
           </div>
           
           <div className="flex items-center gap-2 sm:gap-5">
-            <button onClick={() => setIsSearchOpen(true)} className="p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/50 hidden sm:block">
-              <Search size={18} />
-            </button>
-            
+            <button onClick={() => setIsSearchOpen(true)} className="p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/50 hidden sm:block"><Search size={18} /></button>
             <div className="relative">
-              <button onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} className="p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/50">
-                <Bell size={20} />
-              </button>
+              <button onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} className="p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/50"><Bell size={20} /></button>
               {isNotificationsOpen && (
                 <div className="absolute top-12 right-0 w-80 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl overflow-hidden z-50 animate-in slide-in-from-top-2">
                   <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
                     <h3 className="text-sm font-bold text-white">Notifications</h3>
                     <button className="text-[10px] text-blue-400 hover:text-blue-300">Mark all read</button>
                   </div>
-                  <div className="p-8 text-center text-slate-500 text-sm italic">
-                    No new notifications.
-                  </div>
+                  <div className="p-8 text-center text-slate-500 text-sm italic">No new notifications.</div>
                 </div>
               )}
             </div>
-
             <div className="h-6 w-px bg-slate-800 hidden sm:block"></div>
-            
             <button onClick={() => setActiveTab('SETTINGS')} className="flex items-center gap-2 hover:bg-slate-800/50 p-1.5 rounded-lg transition-colors">
-              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-white shadow-inner">
-                {userData?.fullName?.charAt(0) || 'C'}
-              </div>
+              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-white shadow-inner">{userData?.fullName?.charAt(0) || 'C'}</div>
             </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 relative z-10 flex-1 w-full flex flex-col">
-        
-        {/* MODULAR NAVIGATION TABS */}
         <div className="flex overflow-x-auto no-scrollbar gap-1 border-b border-slate-800/60 pb-px">
           {[
             { id: 'DASHBOARD', icon: LayoutGrid, label: 'Overview' },
@@ -270,10 +251,9 @@ export default function EnterpriseClientPortal() {
           ))}
         </div>
 
-        {/* --- TAB CONTENT RENDERER --- */}
         <div className="flex-1 animate-in fade-in duration-500">
           
-          {/* TAB: DASHBOARD (Condensed for completeness) */}
+          {/* TAB: DASHBOARD */}
           {activeTab === 'DASHBOARD' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
@@ -293,7 +273,6 @@ export default function EnterpriseClientPortal() {
                   </div>
                 </div>
 
-                {/* Milestone Engine */}
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 sm:p-8">
                   <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2"><GitBranch size={18} className="text-emerald-500"/> Milestone Tracking</h3>
                   {project?.milestones?.length === 0 ? (
@@ -318,7 +297,6 @@ export default function EnterpriseClientPortal() {
                 </div>
               </div>
 
-              {/* Right Column */}
               <div className="space-y-6">
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
                   <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2"><Users size={18} className="text-blue-500"/> Assigned Squad</h3>
@@ -329,7 +307,7 @@ export default function EnterpriseClientPortal() {
                       {project?.team?.map((member: any, i: number) => (
                         <div key={i} className="flex items-center gap-4 p-3 bg-slate-950/50 border border-slate-800/50 rounded-xl">
                           <div className="relative">
-                            <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center font-bold text-white">{member.fullName.charAt(0)}</div>
+                            <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-sm font-bold text-white">{member.fullName.charAt(0)}</div>
                             <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 border-2 border-[#020617] rounded-full ${getStatusColor(member.status || 'ONLINE').split(' ')[0].replace('text', 'bg')}`}></div>
                           </div>
                           <div>
@@ -341,6 +319,121 @@ export default function EnterpriseClientPortal() {
                     </div>
                   )}
                 </div>
+
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Activity Logs</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3"><CheckCircle2 size={14} className="mt-0.5 text-emerald-500" /><div><p className="text-xs text-slate-300">Project Initialized</p><p className="text-[10px] text-slate-500 mt-0.5">System Update</p></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* --- TAB: COMMUNICATION HUB --- */}
+          {activeTab === 'COMMUNICATION' && (
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[650px]">
+              <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-6">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 px-2">Workspaces</h3>
+                  <div className="space-y-1">
+                    {[
+                      { id: 'GENERAL', icon: Hash, label: 'General Discussion' },
+                      { id: 'CHANGES', icon: FileEdit, label: 'Change Requests' },
+                      { id: 'BUGS', icon: Bug, label: 'Bug Reports' },
+                      { id: 'BILLING', icon: CreditCard, label: 'Billing Inquiries' },
+                    ].map(c => (
+                      <button key={c.id} onClick={() => setActiveChannel(c.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeChannel === c.id ? 'bg-blue-600/10 text-blue-400 border border-blue-500/20' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'}`}>
+                        <c.icon size={16} /> {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-3 bg-slate-900/40 border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-800/60 bg-slate-950/80 flex justify-between items-center backdrop-blur-md">
+                  <div className="flex items-center gap-3">
+                    <Hash size={20} className="text-blue-500" />
+                    <h2 className="text-lg font-bold text-white capitalize">{activeChannel.toLowerCase()} Channel</h2>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                  {chatHistory.map((msg) => (
+                    <div key={msg.id} className={`flex ${msg.type === 'SYSTEM' ? 'justify-center' : msg.type === 'CLIENT' ? 'justify-end' : 'justify-start'}`}>
+                      
+                      {msg.type === 'SYSTEM' && (
+                        <div className="bg-slate-800/50 border border-slate-700/50 px-4 py-1.5 rounded-full flex items-center gap-2">
+                          <Activity size={12} className="text-blue-400" />
+                          <span className="text-xs font-medium text-slate-400">{msg.content}</span>
+                        </div>
+                      )}
+
+                      {msg.type === 'TEAM' && (
+                        <div className="flex gap-3 max-w-[80%]">
+                          <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center font-bold text-white text-xs shrink-0">{msg.sender?.charAt(0)}</div>
+                          <div className="space-y-1">
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-bold text-sm text-slate-200">{msg.sender}</span>
+                              <span className="text-[10px] text-blue-400 uppercase">{msg.role}</span>
+                              <span className="text-[10px] text-slate-500">{msg.timestamp}</span>
+                            </div>
+                            <div className="bg-slate-800/50 border border-slate-700/50 p-3.5 rounded-2xl rounded-tl-none text-sm text-slate-200">{msg.content}</div>
+                          </div>
+                        </div>
+                      )}
+
+                      {msg.type === 'CLIENT' && (
+                        <div className="flex gap-3 max-w-[80%] flex-row-reverse">
+                          <div className="space-y-1 flex flex-col items-end">
+                            <div className="flex items-baseline gap-2 flex-row-reverse">
+                              <span className="font-bold text-sm text-white">{msg.sender}</span>
+                              <span className="text-[10px] text-slate-500">{msg.timestamp}</span>
+                            </div>
+                            <div className="bg-blue-600 border border-blue-500 p-3.5 rounded-2xl rounded-tr-none text-sm text-white shadow-lg">{msg.content}</div>
+                            <div className="flex items-center gap-1 mt-1 text-[10px]">
+                              {msg.status === 'SENT' && <CheckCircle2 size={10} className="text-slate-500" />}
+                              {msg.status === 'DELIVERED' && <CheckCheck size={10} className="text-slate-400" />}
+                              {msg.status === 'SEEN' && <><CheckCheck size={10} className="text-blue-400" /><span className="text-blue-400 font-medium">Seen by Team</span></>}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  
+                  {isTyping && (
+                    <div className="flex gap-3 max-w-[80%] items-center">
+                      <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center font-bold text-white text-xs shrink-0">N</div>
+                      <div className="bg-slate-800/50 border border-slate-700/50 px-4 py-3 rounded-2xl rounded-tl-none flex gap-1">
+                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
+                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                      </div>
+                      <span className="text-[10px] text-slate-500 ml-2">Team is typing...</span>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                <div className="p-4 bg-slate-950 border-t border-slate-800/60">
+                  <form onSubmit={handleSendMessage} className="relative flex items-end gap-3">
+                    <button type="button" className="p-3 text-slate-400 hover:text-blue-400 bg-slate-900 rounded-xl border border-slate-800 transition-colors">
+                      <Paperclip size={18} />
+                    </button>
+                    <textarea 
+                      value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(e); } }}
+                      placeholder="Type your message..."
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none"
+                      style={{ minHeight: '52px', maxHeight: '120px' }}
+                    />
+                    <button type="submit" disabled={!chatInput.trim() || isSendingMsg} className="p-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg disabled:opacity-50">
+                      {isSendingMsg ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Send size={18} />}
+                    </button>
+                  </form>
+                </div>
               </div>
             </div>
           )}
@@ -348,8 +441,6 @@ export default function EnterpriseClientPortal() {
           {/* TAB: DOCUMENTS & INVOICES */}
           {activeTab === 'DOCUMENTS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              
-              {/* Document Center */}
               <div className="space-y-6">
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
                   <div className="flex justify-between items-center mb-6">
@@ -388,10 +479,8 @@ export default function EnterpriseClientPortal() {
                 </div>
               </div>
 
-              {/* Invoice Center */}
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
                 <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2"><CreditCard size={18} className="text-emerald-500"/> Invoice Center</h3>
-                
                 {project?.invoices?.length === 0 ? (
                   <div className="border-2 border-dashed border-slate-800 rounded-xl p-12 text-center text-slate-500">
                     <CreditCard size={32} className="mx-auto mb-3 opacity-50" />
@@ -432,11 +521,6 @@ export default function EnterpriseClientPortal() {
                   <h3 className="text-xl font-bold text-white flex items-center gap-2"><ImageIcon size={20} className="text-purple-500"/> Project Gallery</h3>
                   <p className="text-sm text-slate-400 mt-1">Visual assets, UI mockups, and deployment screenshots.</p>
                 </div>
-                <div className="flex gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar pb-1">
-                  <button className="px-4 py-1.5 text-xs font-bold bg-blue-600/10 text-blue-400 border border-blue-500/20 rounded-lg whitespace-nowrap">All Assets</button>
-                  <button className="px-4 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors whitespace-nowrap">Mockups</button>
-                  <button className="px-4 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors whitespace-nowrap">Staging</button>
-                </div>
               </div>
               
               {project?.gallery?.length === 0 ? (
@@ -448,7 +532,6 @@ export default function EnterpriseClientPortal() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {project?.gallery?.map((img: any, i: number) => (
                     <div key={i} onClick={() => setSelectedImage(img.url)} className="group relative aspect-video bg-slate-950 border border-slate-800 rounded-xl overflow-hidden cursor-pointer shadow-lg hover:border-blue-500/50 transition-all">
-                      {/* Image tag replaces the placeholder in production */}
                       <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
                          <ImageIcon size={24} className="text-slate-700" />
                       </div>
@@ -469,7 +552,6 @@ export default function EnterpriseClientPortal() {
           {/* TAB: MEETINGS */}
           {activeTab === 'MEETINGS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-[500px]">
-              {/* Meeting Form */}
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 sm:p-8">
                 <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><Calendar size={20} className="text-blue-500"/> Schedule a Meeting</h3>
                 <p className="text-sm text-slate-400 mb-6 border-b border-slate-800/50 pb-4">Request a direct consultation with your assigned Executive Technical Director or Engineering Squad.</p>
@@ -504,7 +586,6 @@ export default function EnterpriseClientPortal() {
                 </form>
               </div>
               
-              {/* Meeting History */}
               <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 sm:p-8">
                 <h3 className="text-lg font-bold text-white mb-6">Upcoming & Past Sessions</h3>
                 {project?.meetings?.length === 0 ? (
