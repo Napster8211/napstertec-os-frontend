@@ -1,10 +1,18 @@
 "use client";
 
 import { Users, Plus, ShieldCheck, Mail, Activity, MoreVertical } from 'lucide-react';
-import { User } from '../../../types';
+
+// Using a simplified local interface for the team member array
+interface TeamMember {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+}
 
 export default function TeamDirectory() {
-  const team: User[] = [
+  const team: TeamMember[] = [
     { id: 'usr-1', fullName: 'Sayibu (Napster)', email: 'napster@napstertec.com', role: 'EXECUTIVE_TECHNICAL_DIRECTOR', isActive: true },
     { id: 'usr-2', fullName: 'Husein', email: 'husein@napstertec.com', role: 'ENGINEER', isActive: true },
     { id: 'usr-3', fullName: 'Sarah Osei', email: 'sarah@napstertec.com', role: 'BUSINESS_DEVELOPMENT', isActive: true },
