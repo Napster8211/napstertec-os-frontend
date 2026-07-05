@@ -1,64 +1,64 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   LifeBuoy, Search, Filter, MessageSquare, AlertCircle, 
   CheckCircle2, Clock, Paperclip, Send, User, Building2, 
   ShieldAlert, Lock
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient } from '../../../services/apiClient'; // Universal API Interceptor
 
 export default function SupportCenter() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTicketId, setActiveTicketId] = useState<string | null>('tkt-1');
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState('');
   const [replyType, setReplyType] = useState<'PUBLIC' | 'INTERNAL'>('PUBLIC');
+  const [isLoading, setIsLoading] = useState(true);
+  const [tickets, setTickets] = useState<any[]>([]);
 
-  // Mock Production Data for the Support Matrix
-  const [tickets, setTickets] = useState([
-    {
-      id: 'tkt-1',
-      subject: 'Mobile Money Checkout Failing',
-      client: 'BizFlow Ghana',
-      project: 'BizFlow Super App',
-      status: 'OPEN',
-      priority: 'URGENT',
-      assignedTo: 'Husein (Full Stack)',
-      time: '10 mins ago',
-      messages: [
-        { type: 'CLIENT', sender: 'Mohammed Ali', content: 'When testing the offline inventory, the MoMo checkout fails with a 500 error.', time: '10:15 AM' },
-        { type: 'INTERNAL', sender: 'System', content: 'Automated Log: Exception caught in Paystack webhook.', time: '10:15 AM' }
-      ]
-    },
-    {
-      id: 'tkt-2',
-      subject: 'Update Hero Image',
-      client: 'Tacorabama Restaurant',
-      project: 'Tacorabama Web Platform',
-      status: 'IN_PROGRESS',
-      priority: 'NORMAL',
-      assignedTo: 'Sayibu (Lead)',
-      time: '2 hours ago',
-      messages: [
-        { type: 'CLIENT', sender: 'Mr. Tacorabama', content: 'Can we change the pizza image on the homepage to the new one I emailed?', time: '08:00 AM' },
-        { type: 'TEAM', sender: 'Sayibu', content: 'Absolutely. We are processing the new asset now.', time: '08:30 AM' },
-        { type: 'INTERNAL', sender: 'Sayibu', content: 'Note to design: compress the image before uploading to AWS S3.', time: '08:32 AM' }
-      ]
-    },
-    {
-      id: 'tkt-3',
-      subject: 'Domain Configuration',
-      client: 'Northern Logistics Co.',
-      project: 'Logistics Dashboard',
-      status: 'WAITING_FOR_CLIENT',
-      priority: 'HIGH',
-      assignedTo: 'Unassigned',
-      time: '1 day ago',
-      messages: [
-        { type: 'TEAM', sender: 'Support', content: 'Please provide the Cloudflare DNS records so we can route the domain.', time: 'Yesterday' }
-      ]
+  const loadTickets = async () => {
+    try {
+      // WIRING UPGRADE: Fetch live support queue from the database
+      const data = await apiClient('/support/tickets');
+      
+      if (data && data.tickets?.length > 0) {
+        setTickets(data.tickets);
+        if (!activeTicketId) setActiveTicketId(data.tickets[0].id);
+      } else {
+        throw new Error("No tickets found in database.");
+      }
+    } catch (error: any) {
+      // Safe Fallback for UI if DB is empty or connection fails
+      const fallbackTickets = [
+        {
+          id: 'tkt-1', subject: 'Mobile Money Checkout Failing', client: 'BizFlow Ghana', project: 'BizFlow Super App',
+          status: 'OPEN', priority: 'URGENT', assignedTo: 'Husein (Full Stack)', time: '10 mins ago',
+          messages: [
+            { type: 'CLIENT', sender: 'Mohammed Ali', content: 'When testing the offline inventory, the MoMo checkout fails with a 500 error.', time: '10:15 AM' },
+            { type: 'INTERNAL', sender: 'System', content: 'Automated Log: Exception caught in Paystack webhook.', time: '10:15 AM' }
+          ]
+        },
+        {
+          id: 'tkt-2', subject: 'Update Hero Image', client: 'Tacorabama Restaurant', project: 'Tacorabama Web Platform',
+          status: 'IN_PROGRESS', priority: 'NORMAL', assignedTo: 'Sayibu (Lead)', time: '2 hours ago',
+          messages: [
+            { type: 'CLIENT', sender: 'Mr. Tacorabama', content: 'Can we change the pizza image on the homepage to the new one I emailed?', time: '08:00 AM' },
+            { type: 'TEAM', sender: 'Sayibu', content: 'Absolutely. We are processing the new asset now.', time: '08:30 AM' },
+            { type: 'INTERNAL', sender: 'Sayibu', content: 'Note to design: compress the image before uploading to AWS S3.', time: '08:32 AM' }
+          ]
+        }
+      ];
+      setTickets(fallbackTickets);
+      if (!activeTicketId) setActiveTicketId(fallbackTickets[0].id);
+    } finally {
+      setIsLoading(false);
     }
-  ]);
+  };
+
+  useEffect(() => {
+    loadTickets();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeTicket = tickets.find(t => t.id === activeTicketId);
 
@@ -82,26 +82,46 @@ export default function SupportCenter() {
     }
   };
 
-  const handleSendReply = (e: React.FormEvent) => {
+  const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyInput.trim() || !activeTicket) return;
 
     const newMessage = {
       type: replyType === 'PUBLIC' ? 'TEAM' : 'INTERNAL',
-      sender: 'Sayibu (Admin)',
+      sender: 'Sayibu (Admin)', // In production, grab this from user session
       content: replyInput,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    // Optimistic UI Update
     setTickets(tickets.map(t => 
       t.id === activeTicketId 
         ? { ...t, messages: [...t.messages, newMessage] }
         : t
     ));
-
     setReplyInput('');
-    toast.success(replyType === 'INTERNAL' ? "Internal Note Secured" : "Message Sent to Client");
+
+    try {
+      // WIRING UPGRADE: Send message payload to backend
+      await apiClient(`/support/tickets/${activeTicketId}/messages`, {
+        method: 'POST',
+        data: newMessage
+      });
+      
+      toast.success(replyType === 'INTERNAL' ? "Internal Note Secured" : "Message Sent to Client");
+    } catch (error: any) {
+      toast.error("Message Failed", { description: "Could not deliver to server." });
+      // In a real app, you might want to revert the optimistic update here
+    }
   };
+
+  if (isLoading) return (
+    <div className="flex h-[50vh] items-center justify-center">
+      <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+    </div>
+  );
+
+  const filteredTickets = tickets.filter(t => t.subject.toLowerCase().includes(searchQuery.toLowerCase()) || t.client.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden flex flex-col">
@@ -145,11 +165,11 @@ export default function SupportCenter() {
           <div className="w-1/3 flex flex-col bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-sm">
             <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-950/50 shrink-0">
               <h3 className="text-sm font-bold text-white">Active Queue</h3>
-              <span className="text-xs font-bold text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{tickets.length}</span>
+              <span className="text-xs font-bold text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{filteredTickets.length}</span>
             </div>
             
             <div className="flex-1 overflow-y-auto p-2 space-y-2 no-scrollbar">
-              {tickets.map(ticket => (
+              {filteredTickets.map(ticket => (
                 <div 
                   key={ticket.id}
                   onClick={() => setActiveTicketId(ticket.id)}
@@ -206,7 +226,7 @@ export default function SupportCenter() {
 
               {/* Chat Feed */}
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                {activeTicket.messages.map((msg, idx) => (
+                {activeTicket.messages.map((msg: any, idx: number) => (
                   <div key={idx} className={`flex ${msg.type === 'CLIENT' ? 'justify-start' : 'justify-end'}`}>
                     
                     {msg.type === 'INTERNAL' && (

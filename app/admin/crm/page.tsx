@@ -6,7 +6,8 @@ import {
   Calendar, X, Network, Search, Filter, DollarSign, LayoutList, KanbanSquare 
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { LeadStage } from '../../../types'; // Assuming types are correctly mapped
+import { LeadStage } from '../../../types'; 
+import { apiClient } from '../../../services/apiClient'; // Injecting the Universal Interceptor
 
 export default function CRMDashboard() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -20,23 +21,21 @@ export default function CRMDashboard() {
   const [newLead, setNewLead] = useState({ companyName: '', contactPerson: '', email: '', phone: '', estimatedValue: 0 });
 
   const fetchLeads = async () => {
-    const token = localStorage.getItem('os_token');
-    if (!token) return;
-
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/leads', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        // Fallback mock data if DB is empty to show the UI
-        setLeads(data.leads?.length > 0 ? data.leads : [
+      // WIRING UPGRADE: A single clean call. Token and JSON parsing are handled automatically.
+      const data = await apiClient('/leads');
+      
+      if (data.leads?.length > 0) {
+        setLeads(data.leads);
+      } else {
+        // Safe Fallback for UI if DB is empty during testing
+        setLeads([
           { id: 'ld-1', companyName: 'Northern Logistics Co.', contactPerson: 'Kwame Mensah', email: 'kwame@nlogistics.com', phone: '+233 24 123 4567', status: 'PROPOSAL_SENT', estimatedValue: 12500, createdAt: new Date().toISOString() },
           { id: 'ld-2', companyName: 'Tamale Tech Hub', contactPerson: 'Aisha Sulemana', email: 'aisha@tamaletech.org', phone: '+233 20 987 6543', status: 'NEW_LEAD', estimatedValue: 28000, createdAt: new Date().toISOString() }
         ]);
       }
-    } catch (error) {
-      toast.error("Network Error", { description: "Failed to connect to the CRM pipeline." });
+    } catch (error: any) {
+      toast.error("Network Error", { description: error.message || "Failed to connect to the CRM pipeline." });
     } finally {
       setIsLoading(false);
     }
@@ -49,55 +48,44 @@ export default function CRMDashboard() {
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    const token = localStorage.getItem('os_token');
 
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/leads', {
+      // WIRING UPGRADE: Clean POST request
+      await apiClient('/leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ ...newLead, status: 'NEW_LEAD' })
+        data: { ...newLead, status: 'NEW_LEAD' }
       });
       
-      if (res.ok) {
-        toast.success("Lead Acquired", { description: `${newLead.companyName} added to pipeline.` });
-        setIsModalOpen(false);
-        setNewLead({ companyName: '', contactPerson: '', email: '', phone: '', estimatedValue: 0 });
-        fetchLeads();
-      } else {
-        toast.error("System Error", { description: "Failed to add lead." });
-      }
-    } catch (error) {
-      toast.error("Network Error");
+      toast.success("Lead Acquired", { description: `${newLead.companyName} added to pipeline.` });
+      setIsModalOpen(false);
+      setNewLead({ companyName: '', contactPerson: '', email: '', phone: '', estimatedValue: 0 });
+      fetchLeads();
+    } catch (error: any) {
+      toast.error("System Error", { description: error.message || "Failed to add lead." });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleStatusChange = async (id: string, newStatus: string) => {
-    const token = localStorage.getItem('os_token');
-    
-    // Optimistic UI update
+    // Optimistic UI update for instantaneous feedback
     setLeads(leads.map(lead => lead.id === id ? { ...lead, status: newStatus } : lead));
 
     try {
-      const res = await fetch(`https://napstertec-os-backend.onrender.com/api/leads/${id}`, {
+      // WIRING UPGRADE: Clean PATCH request
+      await apiClient(`/leads/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ status: newStatus })
+        data: { status: newStatus }
       });
       
-      if (!res.ok) {
-        toast.error("Sync Failed", { description: "Reverting status." });
-        fetchLeads(); // Revert on failure
-      } else {
-        toast.success("Pipeline Updated");
-        // Blueprint Workflow: If converted to Closed Won, prompt Client conversion
-        if (newStatus === 'CLOSED_WON') {
-            toast.success("Deal Won!", { description: "Lead is ready to be converted to an Active Client."});
-        }
+      toast.success("Pipeline Updated");
+      
+      if (newStatus === 'CLOSED_WON') {
+          toast.success("Deal Won!", { description: "Lead is ready to be converted to an Active Client."});
       }
-    } catch (error) {
-      fetchLeads();
+    } catch (error: any) {
+      toast.error("Sync Failed", { description: "Reverting status." });
+      fetchLeads(); // Revert on failure
     }
   };
 
@@ -221,7 +209,6 @@ export default function CRMDashboard() {
           /* KANBAN BOARD */
           <div className="flex-1 flex overflow-x-auto gap-6 pb-4 no-scrollbar items-start animate-in fade-in duration-300">
             {pipelineColumns.map((column) => {
-              // Normalize status mapping to fit the 5 core Kanban columns
               let columnLeads = filteredLeads.filter(l => l.status === column.id);
               if (column.id === 'NEW_LEAD') {
                  columnLeads = filteredLeads.filter(l => l.status === 'NEW_LEAD' || l.status === 'CONTACTED');
@@ -249,7 +236,6 @@ export default function CRMDashboard() {
                         <div className="flex justify-between items-start mb-2">
                           <h4 className="text-sm font-bold text-slate-200 group-hover:text-blue-400 transition-colors">{lead.companyName}</h4>
                           
-                          {/* Inline Kanban Status Changer */}
                           <select 
                             value={lead.status}
                             onChange={(e) => handleStatusChange(lead.id, e.target.value)}

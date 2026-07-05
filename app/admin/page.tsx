@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { apiClient } from '../../services/apiClient';
 
 export default function AdminGateway() {
   const router = useRouter();
@@ -19,25 +20,17 @@ export default function AdminGateway() {
       }
 
       try {
-        const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/me', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
+        // UPGRADED: Using our universal API interceptor
+        const data = await apiClient('/auth/me');
         
-        if (res.ok) {
-          const data = await res.json();
-          // Smart Routing Matrix: Background Token Check
-          if (data.user && data.user.role === 'CLIENT') {
-            router.push('/portal');
-          } else {
-            router.push('/admin/dashboard');
-          }
+        // Smart Routing Matrix: Background Token Check
+        if (data.user && data.user.role === 'CLIENT') {
+          router.push('/portal');
         } else {
-          localStorage.removeItem('os_token');
-          setIsChecking(false);
+          router.push('/admin/dashboard');
         }
       } catch (error) {
+        // apiClient automatically handles the 401 token wipe, but we stop the loading state
         setIsChecking(false);
       }
     };
@@ -50,15 +43,13 @@ export default function AdminGateway() {
     setIsLoading(true);
     
     try {
-      const res = await fetch('https://napstertec-os-backend.onrender.com/api/auth/login', {
+      // UPGRADED: Using apiClient cleans up headers, stringifying, and error handling
+      const data = await apiClient('/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(loginForm)
+        data: loginForm
       });
       
-      const data = await res.json();
-      
-      if (res.ok && data.token) {
+      if (data.token) {
         localStorage.setItem('os_token', data.token);
         
         // Smart Routing Matrix: Active Login
@@ -68,11 +59,11 @@ export default function AdminGateway() {
           router.push('/admin/dashboard');
         }
       } else {
-        setLoginError(data.error || 'Login failed.');
+        setLoginError('Authentication failed. No token received.');
         setIsLoading(false);
       }
-    } catch (error) {
-      setLoginError('Server connection failed.');
+    } catch (error: any) {
+      setLoginError(error.message || 'Server connection failed.');
       setIsLoading(false);
     }
   };
@@ -100,7 +91,7 @@ export default function AdminGateway() {
               disabled={isLoading} 
               value={loginForm.email} 
               onChange={(e) => setLoginForm({...loginForm, email: e.target.value})} 
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" 
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
             />
           </div>
           <div>
@@ -111,7 +102,7 @@ export default function AdminGateway() {
               disabled={isLoading} 
               value={loginForm.password} 
               onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} 
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" 
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
             />
           </div>
           {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}

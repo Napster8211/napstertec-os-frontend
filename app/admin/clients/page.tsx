@@ -7,17 +7,22 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Client } from '../../../types';
+import { apiClient } from '../../../services/apiClient'; // Injecting the Universal Interceptor
 
 export default function ClientManagementHub() {
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch Clients (Mocked for UI until Phase 2 Backend is wired)
-  useEffect(() => {
-    const loadClients = async () => {
-      try {
-        // Future: await apiClient('/admin/clients');
+  const loadClients = async () => {
+    try {
+      // WIRING UPGRADE: Fetch active clients from the database
+      const data = await apiClient('/clients');
+      
+      if (data.clients?.length > 0) {
+        setClients(data.clients);
+      } else {
+        // Safe Fallback for UI if DB is empty during testing
         setClients([
           {
             id: 'cli-1', companyName: 'Tacorabama Restaurant', contactPerson: 'Mr. Tacorabama',
@@ -35,25 +40,38 @@ export default function ClientManagementHub() {
             relationshipManagerId: 'admin-1', activeProjectsCount: 0, portalAccessGranted: false
           }
         ]);
-      } catch (error) {
-        toast.error("Failed to load client matrix.");
-      } finally {
-        setIsLoading(false);
       }
-    };
+    } catch (error: any) {
+      toast.error("Database Connection Failed", { description: error.message || "Failed to load client matrix." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadClients();
   }, []);
 
-  const togglePortalAccess = (clientId: string, currentStatus: boolean) => {
-    // Optimistic Update
+  const togglePortalAccess = async (clientId: string, currentStatus: boolean) => {
+    // Optimistic Update for instant UI reaction
     setClients(clients.map(c => c.id === clientId ? { ...c, portalAccessGranted: !currentStatus } : c));
     
-    if (!currentStatus) {
-      toast.success("Security Clearance Granted", { description: "Client can now access the Success Platform."});
-    } else {
-      toast.error("Security Clearance Revoked", { description: "Client is locked out of the Success Platform."});
+    try {
+      // WIRING UPGRADE: Tell the backend to update the client's security clearance
+      await apiClient(`/clients/${clientId}/access`, {
+        method: 'PATCH',
+        data: { portalAccessGranted: !currentStatus }
+      });
+
+      if (!currentStatus) {
+        toast.success("Security Clearance Granted", { description: "Client can now access the Success Platform."});
+      } else {
+        toast.error("Security Clearance Revoked", { description: "Client is locked out of the Success Platform."});
+      }
+    } catch (error: any) {
+      toast.error("Operation Failed", { description: "Reverting security clearance." });
+      loadClients(); // Revert UI on failure
     }
-    // Future API Hook: PATCH /api/admin/clients/${clientId}/access
   };
 
   const filteredClients = clients.filter(c => 

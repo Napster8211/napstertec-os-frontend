@@ -8,43 +8,57 @@ import {
   Code, LayoutGrid, Eye, ShieldAlert, Plus, MoreVertical
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient } from '../../../../services/apiClient'; // Universal API Interceptor
 
 export default function ProjectCommandCenter() {
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('OVERVIEW');
-  
-  // Mock Project Data (To be replaced by /api/projects/[id] fetch)
   const [project, setProject] = useState<any>(null);
 
   useEffect(() => {
-    // Simulated Backend Fetch
-    setTimeout(() => {
-      setProject({
-        id: params.id,
-        title: 'BizFlow Ghana Super App',
-        client: { name: 'BizFlow Execs', contact: 'Mohammed Ali' },
-        status: 'DEVELOPMENT',
-        progress: 65,
-        deadline: '2026-08-15',
-        deploymentUrl: 'https://staging.bizflow.gh',
-        repositoryUrl: 'https://github.com/napstertec/bizflow-core',
-        budget: 'GHS 45,000',
-        team: [
-          { name: 'Sayibu (Napster)', role: 'Lead Architect', initials: 'S' },
-          { name: 'Husein', role: 'Full Stack', initials: 'H' }
-        ],
-        milestones: [
-          { title: 'System Architecture', status: 'COMPLETED', date: 'June 01' },
-          { title: 'Offline Inventory Engine', status: 'COMPLETED', date: 'June 10' },
-          { title: 'Mobile Money Integration', status: 'IN_PROGRESS', date: 'June 25' },
-          { title: 'Production Deployment', status: 'PENDING', date: 'Aug 15' }
-        ],
-        portalSync: true // Indicates if the Client Portal is receiving live updates
-      });
-      setIsLoading(false);
-    }, 800);
+    const fetchProjectDetails = async () => {
+      try {
+        // WIRING UPGRADE: Dynamically fetch the specific project ID
+        const data = await apiClient(`/projects/${params.id}`);
+        
+        if (data && data.project) {
+          setProject(data.project);
+        } else {
+          throw new Error("Project not found in database.");
+        }
+      } catch (error: any) {
+        // Safe Fallback for UI if DB is empty or connection fails
+        toast.error("Offline Mode", { description: "Loading mock project data for UI testing." });
+        setProject({
+          id: params.id,
+          title: 'BizFlow Ghana Super App',
+          client: { name: 'BizFlow Execs', contact: 'Mohammed Ali' },
+          status: 'DEVELOPMENT',
+          progress: 65,
+          deadline: '2026-08-15',
+          deploymentUrl: 'https://staging.bizflow.gh',
+          repositoryUrl: 'https://github.com/napstertec/bizflow-core',
+          budget: 'GHS 45,000',
+          team: [
+            { name: 'Sayibu (Napster)', role: 'Lead Architect', initials: 'S' },
+            { name: 'Husein', role: 'Full Stack', initials: 'H' }
+          ],
+          milestones: [
+            { title: 'System Architecture', status: 'COMPLETED', date: 'June 01' },
+            { title: 'Offline Inventory Engine', status: 'COMPLETED', date: 'June 10' },
+            { title: 'Mobile Money Integration', status: 'IN_PROGRESS', date: 'June 25' },
+            { title: 'Production Deployment', status: 'PENDING', date: 'Aug 15' }
+          ],
+          portalSync: true // Indicates if the Client Portal is receiving live updates
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProjectDetails();
   }, [params.id]);
 
   const getStatusColor = (status: string) => {
@@ -61,6 +75,8 @@ export default function ProjectCommandCenter() {
       <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
     </div>
   );
+
+  if (!project) return null;
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
@@ -241,7 +257,6 @@ export default function ProjectCommandCenter() {
                       </h4>
                       <p className="text-xs text-slate-500 mt-1">{setting.desc}</p>
                     </div>
-                    {/* Mock Toggle Switch */}
                     <button className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${setting.active ? 'bg-emerald-500' : 'bg-slate-700'}`}>
                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${setting.active ? 'left-7' : 'left-1'}`}></div>
                     </button>

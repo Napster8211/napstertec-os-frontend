@@ -1,39 +1,46 @@
-// src/services/apiClient.ts
+// frontend/services/apiClient.ts
 
-const BASE_URL = 'https://napstertec-os-backend.onrender.com/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://napstertec-os-backend.onrender.com/api';
 
-/**
- * Enterprise API Interceptor
- * Prepares the architecture for refresh tokens and secure sessions.
- */
-export const apiClient = async (endpoint: string, options: RequestInit = {}) => {
-  // Phase 10: Centralized Token Management
+interface FetchOptions extends RequestInit {
+  data?: any;
+}
+
+export const apiClient = async (endpoint: string, options: FetchOptions = {}) => {
   const token = typeof window !== 'undefined' ? localStorage.getItem('os_token') : null;
-  
+
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
-    ...(token && { 'Authorization': `Bearer ${token}` }),
+    ...(token && { Authorization: `Bearer ${token}` }),
     ...options.headers,
   };
 
+  const config: RequestInit = {
+    ...options,
+    headers,
+  };
+
+  if (options.data) {
+    config.body = JSON.stringify(options.data);
+  }
+
   try {
-    const response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
-    
-    if (response.status === 401 || response.status === 403) {
-      // Phase 11: Security Boundary - Auto logout on token expiration
-      if (typeof window !== 'undefined') {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      // Global 401 Unauthorized Handler (e.g., token expired)
+      if (response.status === 401 && typeof window !== 'undefined') {
         localStorage.removeItem('os_token');
-        window.location.href = '/admin'; 
+        window.location.href = '/admin'; // Force redirect to login
       }
-      throw new Error("Authentication revoked.");
+      
+      throw new Error(data?.message || `HTTP Error: ${response.status}`);
     }
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'API Request Failed');
-    
     return data;
-  } catch (error) {
-    console.error(`[API Error] ${endpoint}:`, error);
+  } catch (error: any) {
+    console.error(`[API Client Error] ${endpoint}:`, error.message);
     throw error;
   }
 };
