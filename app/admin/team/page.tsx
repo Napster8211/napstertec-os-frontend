@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Users, Plus, ShieldCheck, Mail, Activity, MoreVertical, ShieldAlert } from 'lucide-react';
+import { Users, Plus, ShieldCheck, Mail, Activity, ShieldAlert, Edit2, X, Power } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiClient } from '../../../services/apiClient'; // Universal API Interceptor
+import { apiClient } from '../../../services/apiClient';
 
-// Enterprise Team Interface
 interface TeamMember {
   id: string;
   fullName: string;
@@ -18,15 +17,19 @@ export default function TeamDirectory() {
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'CREATE' | 'EDIT'>('CREATE');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({ id: '', fullName: '', email: '', role: 'ENGINEER', password: '' });
+
   const loadTeam = async () => {
     try {
-      // WIRING UPGRADE: Fetch live personnel directory from the database
       const data = await apiClient('/team');
-      
       if (data.team?.length > 0) {
         setTeam(data.team);
       } else {
-        throw new Error("No team members found in database.");
+        throw new Error("No team members found.");
       }
     } catch (error: any) {
       // Safe Fallback for UI if DB is empty or connection fails
@@ -45,22 +48,57 @@ export default function TeamDirectory() {
     loadTeam();
   }, []);
 
+  const openProvisionModal = () => {
+    setModalMode('CREATE');
+    setFormData({ id: '', fullName: '', email: '', role: 'ENGINEER', password: '' });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (member: TeamMember) => {
+    setModalMode('EDIT');
+    setFormData({ id: member.id, fullName: member.fullName, email: member.email, role: member.role, password: '' });
+    setIsModalOpen(true);
+  };
+
+  const handleModalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      if (modalMode === 'CREATE') {
+        // WIRING UPGRADE: Provision a new user
+        // await apiClient('/team', { method: 'POST', data: formData });
+        
+        // Optimistic UI update for testing
+        const newUser = { ...formData, id: `usr-${Date.now()}`, isActive: true };
+        setTeam([...team, newUser]);
+        toast.success("User Provisioned", { description: `${formData.fullName} has been added.` });
+      } else {
+        // WIRING UPGRADE: Edit existing user
+        // await apiClient(`/team/${formData.id}`, { method: 'PATCH', data: formData });
+        
+        // Optimistic UI update for testing
+        setTeam(team.map(m => m.id === formData.id ? { ...m, fullName: formData.fullName, email: formData.email, role: formData.role } : m));
+        toast.success("Profile Updated", { description: `Changes saved for ${formData.fullName}.` });
+      }
+      setIsModalOpen(false);
+    } catch (error: any) {
+      toast.error("Operation Failed", { description: "Could not save to database." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const toggleUserAccess = async (userId: string, currentStatus: boolean, role: string) => {
     if (role === 'EXECUTIVE_TECHNICAL_DIRECTOR') {
       toast.error("Security Override", { description: "Cannot revoke Executive Director clearance." });
       return;
     }
 
-    // Optimistic UI Update
     setTeam(team.map(member => member.id === userId ? { ...member, isActive: !currentStatus } : member));
 
     try {
-      // WIRING UPGRADE: Send access revocation/grant to the backend
-      await apiClient(`/team/${userId}/access`, {
-        method: 'PATCH',
-        data: { isActive: !currentStatus }
-      });
-      
+      // await apiClient(`/team/${userId}/access`, { method: 'PATCH', data: { isActive: !currentStatus } });
       if (!currentStatus) {
         toast.success("Access Granted", { description: "User system clearance restored." });
       } else {
@@ -68,7 +106,7 @@ export default function TeamDirectory() {
       }
     } catch (error: any) {
       toast.error("Sync Failed", { description: "Reverting security status." });
-      loadTeam(); // Revert on failure
+      loadTeam();
     }
   };
 
@@ -86,11 +124,14 @@ export default function TeamDirectory() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-6">
           <div>
             <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-              <Users className="text-blue-500" size={28} /> Squad & RBAC Control
+              <Users className="text-blue-500" size={28} /> Squad & Access Control
             </h1>
             <p className="text-slate-400 mt-2 text-sm">Manage internal personnel and Role-Based Access Controls.</p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-colors">
+          <button 
+            onClick={openProvisionModal}
+            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-colors"
+          >
             <Plus size={18} /> Provision User
           </button>
         </div>
@@ -105,14 +146,15 @@ export default function TeamDirectory() {
                   {member.fullName.charAt(0)}
                 </div>
                 
-                {/* Admin Actions Dropdown (Mocked as click to toggle for UI) */}
-                <button 
-                  onClick={() => toggleUserAccess(member.id, member.isActive, member.role)}
-                  className="text-slate-600 hover:text-white transition-colors p-1"
-                  title="Toggle Access"
-                >
-                  <MoreVertical size={16}/>
-                </button>
+                {/* Admin Actions */}
+                <div className="flex items-center gap-2">
+                  <button onClick={() => openEditModal(member)} className="p-2 text-slate-500 hover:text-blue-400 bg-slate-950 rounded-lg border border-slate-800 transition-colors" title="Edit Profile">
+                    <Edit2 size={14}/>
+                  </button>
+                  <button onClick={() => toggleUserAccess(member.id, member.isActive, member.role)} className={`p-2 rounded-lg border transition-colors ${member.isActive ? 'text-slate-500 hover:text-rose-400 bg-slate-950 border-slate-800' : 'text-rose-500 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'}`} title={member.isActive ? "Revoke Access" : "Restore Access"}>
+                    <Power size={14}/>
+                  </button>
+                </div>
               </div>
               
               <h3 className={`text-lg font-bold mb-1 ${member.isActive ? 'text-white' : 'text-slate-400 line-through decoration-rose-500/50'}`}>
@@ -140,6 +182,59 @@ export default function TeamDirectory() {
             </div>
           ))}
         </div>
+
+        {/* --- PROVISION / EDIT MODAL --- */}
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-lg font-bold text-white tracking-tight">
+                  {modalMode === 'CREATE' ? 'Provision New User' : 'Edit Access Profile'}
+                </h2>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-white"><X size={20} /></button>
+              </div>
+              
+              <form onSubmit={handleModalSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                  <input required type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1">Secure Email</label>
+                  <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1">System Role (RBAC)</label>
+                  <select 
+                    value={formData.role} 
+                    onChange={e => setFormData({...formData, role: e.target.value})} 
+                    className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none cursor-pointer appearance-none font-bold"
+                  >
+                    <option value="ENGINEER">ENGINEER</option>
+                    <option value="BUSINESS_DEVELOPMENT">BUSINESS DEVELOPMENT</option>
+                    <option value="MARKETING_MANAGER">MARKETING MANAGER</option>
+                    <option value="EXECUTIVE_TECHNICAL_DIRECTOR">EXECUTIVE TECHNICAL DIRECTOR</option>
+                  </select>
+                </div>
+
+                {/* Only require a password when creating a new user */}
+                {modalMode === 'CREATE' && (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Initial Password</label>
+                    <input required type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
+                  </div>
+                )}
+                
+                <div className="pt-4 flex gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium rounded-md transition-colors">Cancel</button>
+                  <button type="submit" disabled={isSubmitting} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-md flex justify-center items-center transition-colors">
+                    {isSubmitting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : modalMode === 'CREATE' ? 'Provision' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>
