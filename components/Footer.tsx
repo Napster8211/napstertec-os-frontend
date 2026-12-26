@@ -13,7 +13,7 @@ export default function Footer() {
             Napster<span className="text-blue-500">Tec</span> Group
           </Link>
           <p className="text-slate-500 mt-4 max-w-sm">
-            Architecting elite digital systems, AI automation, and global tech infrastructure from Kumasi, Ghana to the world.
+            Architecting elite digital systems, AI automation, and global tech infrastructure from Tamale, Ghana to the world.
           </p>
         </div>
 

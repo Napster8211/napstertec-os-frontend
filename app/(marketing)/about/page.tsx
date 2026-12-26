@@ -1,10 +1,12 @@
-import Image from 'next/image';
+import TeamBadge from '@/components/site/TeamBadge';
+
+const titleCase = (r: string) => r.includes('_') || r === r.toUpperCase() ? r.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : r;
 import Link from 'next/link';
 
 async function getLiveTeam() {
   try {
     const res = await fetch('https://napstertec-os-backend.onrender.com/api/public/team', { 
-      cache: 'no-store' 
+      next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) 
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -86,43 +88,9 @@ export default async function AboutPage() {
 
         <div className="mb-24">
           <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Core Leadership</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayTeam.map((member: any, idx: number) => (
-              <div 
-                key={member.id || idx} 
-                className="bg-[#0f172a]/80 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm hover:border-blue-500/30 transition-all flex flex-col"
-              >
-                <div className="flex items-start justify-between mb-6">
-                  <div className="pr-4">
-                    <h3 className="text-xl font-black text-white tracking-tight uppercase mb-1">
-                      {member.name || member.fullName}
-                    </h3>
-                    <p className="text-blue-400 text-sm font-semibold">
-                      {member.role.replace(/_/g, ' ')}
-                    </p>
-                  </div>
-                  
-                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-800 border-2 border-slate-700 shrink-0 group">
-                    {member.image || member.profileImage ? (
-                      <Image 
-                        src={member.image || member.profileImage} 
-                        alt={member.name || member.fullName} 
-                        width={64} 
-                        height={64} 
-                        className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-blue-500 font-bold text-xl bg-blue-500/10">
-                        {(member.name || member.fullName || 'N').charAt(0)}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <p className="text-slate-400 text-sm leading-relaxed">
-                  {member.bio}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
+            {displayTeam.map((member: any) => (
+              <TeamBadge key={member.id} name={member.name || member.fullName} role={titleCase(member.role)} bio={member.bio} image={member.image || member.profileImage} />
             ))}
           </div>
         </div>

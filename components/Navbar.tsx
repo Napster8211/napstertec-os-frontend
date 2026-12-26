@@ -1,82 +1,24 @@
 "use client";
-
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import Image from 'next/image';
+
+const links = [['Home', '/'], ['Services', '/services'], ['About', '/about'], ['Contact', '/contact']];
 
 export default function Navbar() {
-  const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Services', path: '/services' },
-    { name: 'About', path: '/about' },
-    { name: 'Contact', path: '/contact' }
-  ];
-
-  return (
-    <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800">
-      <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-        
- {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <div className="relative w-10 h-10">
-            <Image 
-              src="/logo.png" 
-              alt="NapsterTec Logo" 
-              fill 
-              className="object-contain"
-            />
-          </div>
-          <span className="text-2xl font-extrabold text-white tracking-tight hidden sm:block">
-            Napster<span className="text-blue-500">Tec</span>
-          </span>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex gap-8 items-center">
-          {navLinks.map((link) => (
-            <Link 
-              key={link.name} 
-              href={link.path}
-              className={`text-sm font-semibold transition-colors ${pathname === link.path ? 'text-blue-500' : 'text-slate-300 hover:text-white'}`}
-            >
-              {link.name}
-            </Link>
-          ))}
-          <Link href="/contact" className="px-5 py-2.5 bg-blue-600/10 text-blue-500 font-bold rounded-lg border border-blue-500/20 hover:bg-blue-600 hover:text-white transition-all">
-            Deploy Now
-          </Link>
-        </div>
-
-        {/* Mobile Menu Toggle */}
-        <button 
-          className="md:hidden text-slate-300 hover:text-white"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        >
-          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isMobileMenuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
-          </svg>
-        </button>
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const items = links.map(([name, href]) => <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined}
+    className={`rounded-full px-4 py-2 font-semibold ${path === href ? 'bg-blue-600/20 text-cyan-200' : 'text-slate-300 hover:text-white'}`}>{name}</Link>);
+  return <header className="fixed inset-x-0 top-3 z-50 px-3">
+    <nav className="mx-auto max-w-3xl rounded-3xl border border-slate-700/60 bg-slate-950/70 p-2 backdrop-blur-xl">
+      <div className="flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2 pl-2 font-extrabold text-white"><Image src="/logo.png" alt="" width={34} height={34} />NapsterTec</Link>
+        <div className="hidden gap-1 md:flex">{items}</div>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="px-4 py-2 font-semibold text-slate-200 md:hidden">{open ? 'Close' : 'Menu'}</button>
       </div>
-
-      {/* Mobile Dropdown */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-col gap-4">
-          {navLinks.map((link) => (
-            <Link 
-              key={link.name} 
-              href={link.path}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={`block text-lg font-semibold ${pathname === link.path ? 'text-blue-500' : 'text-slate-300'}`}
-            >
-              {link.name}
-            </Link>
-          ))}
-        </div>
-      )}
+      {open && <div className="flex flex-col gap-1 pt-2 md:hidden">{items}</div>}
     </nav>
-  );
+  </header>;
 }

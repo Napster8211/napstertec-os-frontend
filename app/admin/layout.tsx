@@ -6,6 +6,7 @@ import { User } from '../../types';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     // Fetch the active session for the RBAC Sidebar Engine
@@ -27,10 +28,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 flex">
       {/* The Fixed Enterprise Sidebar with RBAC active */}
-      <Sidebar user={user} />
+      {user && <button onClick={() => setMenu(!menu)} className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-5 py-3 font-bold text-white md:hidden">{menu ? 'Close' : 'Menu'}</button>}
+      <div onClick={() => setMenu(false)} className={`${menu ? 'fixed inset-y-0 left-0 z-40 block' : 'hidden'} md:static md:block`}><Sidebar user={user} /></div>
 
       {/* The Main Application Canvas */}
-      <main className="flex-1 ml-64 flex flex-col min-h-screen relative overflow-hidden">
+      <main className="flex-1 min-w-0 flex flex-col min-h-screen relative overflow-hidden">
         {children}
       </main>
     </div>

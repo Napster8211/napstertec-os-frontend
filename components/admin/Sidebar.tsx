@@ -49,6 +49,7 @@ export default function AdminSidebar({ user }: SidebarProps) {
       roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'],
       items: [
         { name: 'Projects', icon: FolderGit2, path: '/admin/projects', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
+        { name: 'Portfolio', icon: Briefcase, path: '/admin/portfolio', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
         { name: 'Deployments', icon: Rocket, path: '/admin/deployments', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
         { name: 'Support Center', icon: LifeBuoy, path: '/admin/support', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
       ]

@@ -17,7 +17,7 @@ export default function ContactPage() {
     setStatus("loading");
 
     try {
-      const res = await fetch('http://localhost:5000/api/contact', {
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -43,10 +43,10 @@ export default function ContactPage() {
       <div className="max-w-7xl mx-auto z-10 relative">
         <div className="text-center md:text-left mb-16">
           <h1 className="text-5xl md:text-6xl font-extrabold text-white mb-6 tracking-tight">
-            Initiate <span className="text-blue-500 shadow-blue-500/50">Contact.</span>
+            Start a project
           </h1>
           <p className="text-slate-400 text-lg md:text-xl max-w-2xl">
-            Ready to scale your digital infrastructure? Reach out to the engineering team directly or submit a project brief below.
+            Tell us what you need built, or reach the team directly.
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export default function ContactPage() {
               <div>
                 <h3 className="text-xl font-bold text-white mb-1">Direct Line / WhatsApp</h3>
                 {/* INSERT YOUR OFFICIAL WHATSAPP NUMBER BELOW */}
-                <p className="text-slate-400 font-mono">+233 59 909 7756</p>
+                <a href="https://wa.me/233599097756" className="text-cyan-300 underline">+233 59 909 7756</a>
                 <p className="text-xs text-slate-500 mt-1">Available Mon-Fri, 8am - 6pm GMT</p>
               </div>
             </div>
@@ -85,24 +85,24 @@ export default function ContactPage() {
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white mb-1">EMail</h3>
-                <p className="text-slate-400 font-mono">napster8211@gmail.com</p>
+                <h3 className="text-xl font-bold text-white mb-1">Email</h3>
+                <a href="mailto:napster8211@gmail.com" className="break-all text-cyan-300 underline">napster8211@gmail.com</a>
               </div>
             </div>
 
           </div>
 
           {/* RIGHT COLUMN: The Lead Engine */}
-          <div className="lg:col-span-7 bg-slate-900/80 border border-slate-800 p-8 md:p-10 rounded-2xl shadow-2xl backdrop-blur-sm">
-            <h2 className="text-2xl font-bold text-white mb-8 border-b border-slate-800 pb-4">Project Brief Submission</h2>
+          <div className="lg:col-span-7 bg-[linear-gradient(160deg,#0b2a55,#0b1224_45%)] border border-blue-500/30 p-6 md:p-10 rounded-3xl shadow-2xl backdrop-blur-sm">
+            <h2 className="text-2xl font-bold text-white mb-8 border-b border-slate-800 pb-4">Your project</h2>
             
             {status === "success" ? (
               <div className="text-center py-12">
                 <div className="inline-block p-4 rounded-full bg-blue-500/10 text-blue-500 mb-4">
                   <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">Inquiry Received</h3>
-                <p className="text-slate-400">Our systems have logged your request. We will get in with touch shortly.</p>
+                <h3 className="text-2xl font-bold text-white mb-2">Message sent</h3>
+                <p className="text-slate-400">We have your message and will get in touch shortly.</p>
                 <button onClick={() => setStatus("idle")} className="mt-8 text-blue-400 hover:text-blue-300 text-sm font-semibold transition-colors">
                   Send another message &rarr;
                 </button>
@@ -137,10 +137,10 @@ export default function ContactPage() {
                   <textarea required rows={4} value={formData.message} onChange={(e) => setFormData({...formData, message: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Tell us about the architecture you need built..."></textarea>
                 </div>
 
-                {status === "error" && <p className="text-red-400 text-sm">Something went wrong checking the connection to our server. Please try again.</p>}
+                {status === "error" && <p className="text-red-400 text-sm">Your message was not sent. Please try again, or contact us on WhatsApp.</p>}
 
                 <button disabled={status === "loading"} type="submit" className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] disabled:opacity-50 flex justify-center items-center">
-                  {status === "loading" ? "Transmitting..." : "Initialize Project"}
+                  {status === "loading" ? "Sending..." : "Send message"}
                 </button>
               </form>
             )}
