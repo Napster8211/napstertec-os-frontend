@@ -9,6 +9,14 @@ import { toast } from 'sonner';
 import { LeadStage } from '../../../types'; 
 import { apiClient } from '../../../services/apiClient'; // Injecting the Universal Interceptor
 
+const parseInquiry = (meetingNotes = '') => {
+  const [projectType, ...messageParts] = String(meetingNotes).split('\n\n');
+  return {
+    projectType: projectType || 'Not specified',
+    message: messageParts.join('\n\n') || 'No project details provided.'
+  };
+};
+
 export default function CRMDashboard() {
   const [leads, setLeads] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -19,6 +27,8 @@ export default function CRMDashboard() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newLead, setNewLead] = useState({ companyName: '', contactPerson: '', email: '', phone: '', estimatedValue: 0 });
+  const [selectedLead, setSelectedLead] = useState<any | null>(null);
+  const [isSavingDetails, setIsSavingDetails] = useState(false);
 
   const fetchLeads = async () => {
     try {
@@ -86,6 +96,43 @@ export default function CRMDashboard() {
     } catch (error: any) {
       toast.error("Sync Failed", { description: "Reverting status." });
       fetchLeads(); // Revert on failure
+    }
+  };
+
+  const handleSaveDetails = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedLead) return;
+
+    const form = new FormData(e.currentTarget);
+    const projectType = String(form.get('projectType') || 'Not specified');
+    const message = String(form.get('message') || '');
+    const preferredContact = String(form.get('preferredContact') || 'Email');
+    const budgetRange = String(form.get('budgetRange') || 'Not sure yet');
+    const timeline = String(form.get('timeline') || 'Exploring options');
+    const nextFollowUp = String(form.get('nextFollowUp') || '');
+    setIsSavingDetails(true);
+
+    try {
+      const data = await apiClient(`/leads/${selectedLead.id}`, {
+        method: 'PATCH',
+        data: {
+          meetingNotes: `${projectType}\n\n${message}`,
+          projectType,
+          inquiryMessage: message,
+          preferredContact,
+          budgetRange,
+          timeline,
+          nextFollowUp: nextFollowUp || null
+        }
+      });
+      const updatedLead = data.lead || { ...selectedLead, meetingNotes: `${projectType}\n\n${message}`, nextFollowUp: nextFollowUp || null };
+      setLeads(leads.map(lead => lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead));
+      setSelectedLead(updatedLead);
+      toast.success('Lead details saved');
+    } catch (error: any) {
+      toast.error('Could not save details', { description: error.message || 'Please try again.' });
+    } finally {
+      setIsSavingDetails(false);
     }
   };
 
@@ -232,7 +279,7 @@ export default function CRMDashboard() {
 
                   <div className="bg-slate-900/40 border-x border-b border-slate-800 rounded-b-xl flex-1 overflow-y-auto p-3 space-y-3">
                     {columnLeads.map((lead) => (
-                      <div key={lead.id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 hover:border-slate-700 hover:shadow-lg transition-all cursor-pointer group">
+                      <div key={lead.id} onClick={() => setSelectedLead(lead)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedLead(lead)} className="bg-slate-950 border border-slate-800 rounded-xl p-4 hover:border-slate-700 hover:shadow-lg transition-all cursor-pointer group">
                         <div className="flex justify-between items-start mb-2">
                           <h4 className="text-sm font-bold text-slate-200 group-hover:text-blue-400 transition-colors">{lead.companyName}</h4>
                           
@@ -258,12 +305,12 @@ export default function CRMDashboard() {
                         </div>
 
                         <div className="flex items-center gap-2 border-t border-slate-800 pt-3">
-                          <button className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
+                          <a href={lead.phone ? `tel:${lead.phone}` : undefined} onClick={(e) => e.stopPropagation()} className={`flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors ${!lead.phone ? 'opacity-50 cursor-not-allowed' : ''}`} aria-disabled={!lead.phone}>
                             <Phone size={12} /> Call
-                          </button>
-                          <button className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
+                          </a>
+                          <a href={`mailto:${lead.email}`} onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
                             <Mail size={12} /> Email
-                          </button>
+                          </a>
                         </div>
                       </div>
                     ))}
@@ -355,6 +402,75 @@ export default function CRMDashboard() {
         )}
         
       </div>
+
+      {selectedLead && (() => {
+        const legacyInquiry = parseInquiry(selectedLead.meetingNotes);
+        const inquiry = {
+          projectType: selectedLead.projectType || legacyInquiry.projectType,
+          message: selectedLead.inquiryMessage || legacyInquiry.message
+        };
+        return (
+          <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-sm" onClick={() => setSelectedLead(null)}>
+            <section role="dialog" aria-modal="true" aria-labelledby="lead-detail-title" onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto border-l border-slate-800 bg-[#020617] p-6 shadow-2xl sm:p-8">
+              <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-6">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-blue-400">Lead dossier</p>
+                  <h2 id="lead-detail-title" className="mt-2 text-2xl font-bold text-white">{selectedLead.companyName}</h2>
+                  <p className="mt-1 text-sm text-slate-400">{selectedLead.contactPerson}</p>
+                </div>
+                <button type="button" onClick={() => setSelectedLead(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Close lead details"><X size={20} /></button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">Organization: {selectedLead.companyName || 'Not supplied'}</div>
+                <a href={`mailto:${selectedLead.email}`} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-blue-300 hover:border-blue-500/50">{selectedLead.email}</a>
+                {selectedLead.phone ? <a href={`tel:${selectedLead.phone}`} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-blue-300 hover:border-blue-500/50">{selectedLead.phone}</a> : <span className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-500">No phone supplied</span>}
+                <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">Source: {(selectedLead.source || 'MANUAL').replaceAll('_', ' ')}</div>
+                <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">Value: GHS {(Number(selectedLead.estimatedValue) || 0).toLocaleString()}</div>
+              </div>
+
+              <form onSubmit={handleSaveDetails} className="space-y-5">
+                <div>
+                  <label htmlFor="lead-project-type" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Area of interest</label>
+                  <input id="lead-project-type" name="projectType" defaultValue={inquiry.projectType} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label htmlFor="lead-message" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Original inquiry / internal notes</label>
+                  <textarea id="lead-message" name="message" defaultValue={inquiry.message} rows={7} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm leading-6 text-slate-200 outline-none focus:border-blue-500" />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="lead-preferred-contact" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Preferred contact</label>
+                    <select id="lead-preferred-contact" name="preferredContact" defaultValue={selectedLead.preferredContact || 'Email'} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500"><option>Email</option><option>Phone</option><option>WhatsApp</option><option>Any</option></select>
+                  </div>
+                  <div>
+                    <label htmlFor="lead-budget" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Budget range</label>
+                    <input id="lead-budget" name="budgetRange" defaultValue={selectedLead.budgetRange || 'Not sure yet'} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label htmlFor="lead-timeline" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Target timeline</label>
+                    <input id="lead-timeline" name="timeline" defaultValue={selectedLead.timeline || 'Exploring options'} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="lead-follow-up" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Next follow-up</label>
+                  <input id="lead-follow-up" name="nextFollowUp" type="datetime-local" defaultValue={selectedLead.nextFollowUp ? new Date(selectedLead.nextFollowUp).toISOString().slice(0, 16) : ''} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Activity timeline</p>
+                  <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-950 p-4">
+                    {(selectedLead.activities || []).length === 0 ? <p className="text-sm text-slate-500">No activity recorded yet.</p> : selectedLead.activities.map((activity: any) => <div key={activity.id} className="border-b border-slate-800 pb-3 last:border-0 last:pb-0"><p className="text-xs font-bold uppercase tracking-wider text-blue-300">{String(activity.type).replaceAll('_', ' ')}</p><p className="mt-1 text-sm text-slate-300">{activity.content}</p><p className="mt-1 text-xs text-slate-500">{new Date(activity.createdAt).toLocaleString()} · {activity.user?.fullName || 'System'}</p></div>)}
+                  </div>
+                </div>
+                <div className="flex gap-3 border-t border-slate-800 pt-5">
+                  <button type="button" onClick={() => setSelectedLead(null)} className="flex-1 rounded-lg bg-slate-800 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Close</button>
+                  <button type="submit" disabled={isSavingDetails} className="flex-1 rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-60">{isSavingDetails ? 'Saving…' : 'Save follow-up'}</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        );
+      })()}
 
       {/* --- ADD LEAD MODAL --- */}
       {isModalOpen && (

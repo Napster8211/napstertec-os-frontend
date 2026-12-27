@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from '../../components/admin/Sidebar';
 import { User } from '../../types';
+import { authService } from '../../services/authService';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -11,22 +12,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
 
   useEffect(() => {
-    // Re-check the session on every page change, so the sidebar appears right after login
-    const token = localStorage.getItem('os_token');
+    let cancelled = false;
 
-    if (token && pathname !== '/admin') {
-      // Mocking the executive user session for Phase 1 UI.
-      // In Phase 2, this will be: const fetchedUser = await authService.getCurrentUser();
-      setUser({
-        id: 'admin-1',
-        email: 'napster@napstertec.com',
-        fullName: 'Sayibu',
-        role: 'EXECUTIVE_TECHNICAL_DIRECTOR',
-        isActive: true
-      });
-    } else {
-      setUser(null);
-    }
+    const loadSession = async () => {
+      if (pathname === '/admin') {
+        setUser(null);
+        return;
+      }
+
+      const token = localStorage.getItem('os_token');
+      if (!token) {
+        window.location.href = '/admin';
+        return;
+      }
+
+      try {
+        const fetchedUser = await authService.getCurrentUser();
+        if (!cancelled) setUser(fetchedUser);
+      } catch {
+        if (!cancelled) setUser(null);
+      }
+    };
+
+    loadSession();
+    return () => { cancelled = true; };
   }, [pathname]);
 
   return (

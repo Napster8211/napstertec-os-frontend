@@ -35,7 +35,7 @@ export const apiClient = async (endpoint: string, options: FetchOptions = {}) =>
         window.location.href = '/admin'; // Force redirect to login
       }
       
-      throw new Error(data?.message || `HTTP Error: ${response.status}`);
+      throw new Error(data?.error || data?.message || `HTTP Error: ${response.status}`);
     }
 
     return data;

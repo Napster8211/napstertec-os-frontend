@@ -5,8 +5,13 @@ import { useState } from 'react';
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     name: '',
+    company: '',
     email: '',
+    phone: '',
     projectType: 'Web System Development',
+    preferredContact: 'Email',
+    budgetRange: 'Not sure yet',
+    timeline: 'Exploring options',
     message: ''
   });
   
@@ -25,7 +30,7 @@ export default function ContactPage() {
 
       if (res.ok) {
         setStatus("success");
-        setFormData({ name: '', email: '', projectType: 'Web System Development', message: '' });
+        setFormData({ name: '', company: '', email: '', phone: '', projectType: 'Web System Development', preferredContact: 'Email', budgetRange: 'Not sure yet', timeline: 'Exploring options', message: '' });
       } else {
         setStatus("error");
       }
@@ -115,8 +120,16 @@ export default function ContactPage() {
                     <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="John Doe" />
                   </div>
                   <div>
+                    <label className="block text-sm font-medium text-slate-400 mb-2">Company / Organization</label>
+                    <input type="text" value={formData.company} onChange={(e) => setFormData({...formData, company: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Company name" />
+                  </div>
+                  <div>
                     <label className="block text-sm font-medium text-slate-400 mb-2">Email Address</label>
                     <input required type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="john@company.com" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-400 mb-2">Phone / WhatsApp</label>
+                    <input type="tel" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="+233 59 909 7756" />
                   </div>
                 </div>
 
@@ -130,6 +143,35 @@ export default function ContactPage() {
                     <option>Cybersecurity & OSINT Audit</option>
                     <option>Other / Consultation</option>
                   </select>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-400 mb-2">Preferred Contact</label>
+                    <select value={formData.preferredContact} onChange={(e) => setFormData({...formData, preferredContact: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none">
+                      <option>Email</option>
+                      <option>Phone call</option>
+                      <option>WhatsApp</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-400 mb-2">Budget Range</label>
+                    <select value={formData.budgetRange} onChange={(e) => setFormData({...formData, budgetRange: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none">
+                      <option>Not sure yet</option>
+                      <option>Under GHS 10,000</option>
+                      <option>GHS 10,000 – 50,000</option>
+                      <option>GHS 50,000+</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-400 mb-2">Target Timeline</label>
+                    <select value={formData.timeline} onChange={(e) => setFormData({...formData, timeline: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none">
+                      <option>Exploring options</option>
+                      <option>Within 30 days</option>
+                      <option>1–3 months</option>
+                      <option>3–6 months</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
