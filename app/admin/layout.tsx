@@ -32,7 +32,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         if (cancelled) return;
         if (!isAdminPathAllowed(fetchedUser.role, pathname)) {
           setUser(null);
-          window.location.replace('/admin/dashboard');
+          // Clients belong in the portal; any other blocked role goes to its home screen.
+          const fallback = fetchedUser.role === 'CLIENT' ? '/portal' : '/admin/dashboard';
+          if (pathname !== fallback) window.location.replace(fallback);
           return;
         }
         setUser(fetchedUser);
