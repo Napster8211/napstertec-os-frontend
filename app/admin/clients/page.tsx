@@ -2,14 +2,24 @@
 
 import { useState, useEffect } from 'react';
 import { 
-  Users, Search, Building2, User, Phone, Mail, 
-  MoreVertical, ShieldCheck, ShieldAlert, Key, Target, Plus, X 
+  Users, Search, Building2, User, Mail, 
+  ShieldCheck, ShieldAlert, Key, Plus, X, Calendar
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
 
+interface ClientAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+  profileImage?: string | null;
+}
+
 export default function ClientManagementHub() {
-  const [clients, setClients] = useState<any[]>([]);
+  const [clients, setClients] = useState<ClientAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -17,37 +27,18 @@ export default function ClientManagementHub() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newClient, setNewClient] = useState({
-    companyName: '',
-    contactPerson: '',
+    fullName: '',
     email: '',
-    phone: '',
-    industry: '',
-    initialPassword: '',
-    grantAccessImmediate: true
+    initialPassword: ''
   });
 
   const loadClients = async () => {
     try {
       const data = await apiClient('/clients');
-      if (data.clients?.length > 0) {
-        setClients(data.clients);
-      } else {
-        throw new Error("Empty DB");
-      }
+      setClients(data.clients || []);
     } catch (error: any) {
-      // Safe Fallback for UI
-      setClients([
-        {
-          id: 'cli-1', companyName: 'Tacorabama Restaurant', contactPerson: 'Mr. Tacorabama',
-          email: 'admin@tacorabama.com', phone: '+233 24 000 1111', industry: 'Hospitality',
-          activeProjectsCount: 1, portalAccessGranted: true
-        },
-        {
-          id: 'cli-2', companyName: 'BizFlow Ghana', contactPerson: 'Mohammed Ali',
-          email: 'hello@bizflow.gh', phone: '+233 50 222 3333', industry: 'Retail Technology',
-          activeProjectsCount: 2, portalAccessGranted: true
-        }
-      ]);
+      toast.error("Could not load clients", { description: error.message || "Please try again." });
+      setClients([]);
     } finally {
       setIsLoading(false);
     }
@@ -62,54 +53,57 @@ export default function ClientManagementHub() {
     setIsSubmitting(true);
 
     try {
-      // WIRING UPGRADE: Send new client to backend. 
-      // The backend will create the Client record AND generate their Portal Account.
-      /*
-      await apiClient('/clients', {
+      await apiClient('/team/provision', {
         method: 'POST',
-        data: newClient
+        data: {
+          fullName: newClient.fullName.trim(),
+          email: newClient.email.trim(),
+          password: newClient.initialPassword,
+          role: 'CLIENT'
+        }
       });
-      */
 
-      // Optimistic UI Update
-      const addedClient = {
-        id: `cli-${Date.now()}`,
-        companyName: newClient.companyName,
-        contactPerson: newClient.contactPerson,
-        email: newClient.email,
-        phone: newClient.phone,
-        industry: newClient.industry,
-        activeProjectsCount: 0,
-        portalAccessGranted: newClient.grantAccessImmediate
-      };
-
-      setClients([...clients, addedClient]);
-      toast.success("Client Provisioned", { description: `${newClient.companyName} can now log into the portal.` });
+      toast.success("Client Provisioned", { description: `${newClient.fullName} can now log into the portal.` });
       setIsModalOpen(false);
-      setNewClient({ companyName: '', contactPerson: '', email: '', phone: '', industry: '', initialPassword: '', grantAccessImmediate: true });
+      setNewClient({ fullName: '', email: '', initialPassword: '' });
+      await loadClients();
     } catch (error: any) {
-      toast.error("Provisioning Failed", { description: "Could not create client account." });
+      toast.error("Provisioning Failed", { description: error.message || "Could not create client account." });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const togglePortalAccess = async (clientId: string, currentStatus: boolean) => {
-    setClients(clients.map(c => c.id === clientId ? { ...c, portalAccessGranted: !currentStatus } : c));
+  const togglePortalAccess = async (client: ClientAccount) => {
+    const nextStatus = !client.isActive;
+    setClients(prev => prev.map(c => c.id === client.id ? { ...c, isActive: nextStatus } : c));
     try {
-      // await apiClient(`/clients/${clientId}/access`, { method: 'PATCH', data: { portalAccessGranted: !currentStatus } });
-      if (!currentStatus) {
-        toast.success("Clearance Granted", { description: "Client can access the Success Platform."});
+      await apiClient(`/team/${client.id}`, {
+        method: 'PATCH',
+        data: { isActive: nextStatus }
+      });
+      if (nextStatus) {
+        toast.success("Clearance Granted", { description: "Client can access the Success Platform." });
       } else {
-        toast.error("Clearance Revoked", { description: "Client is locked out."});
+        toast.error("Clearance Revoked", { description: "Client is locked out." });
       }
     } catch (error: any) {
-      toast.error("Operation Failed");
+      toast.error("Operation Failed", { description: error.message || "Could not update access." });
       loadClients();
     }
   };
 
-  const filteredClients = clients.filter(c => c.companyName.toLowerCase().includes(searchQuery.toLowerCase()) || c.contactPerson.toLowerCase().includes(searchQuery.toLowerCase()));
+  const query = searchQuery.toLowerCase();
+  const filteredClients = clients.filter(c =>
+    (c.fullName || '').toLowerCase().includes(query) ||
+    (c.email || '').toLowerCase().includes(query)
+  );
+  const activePortals = clients.filter(c => c.isActive).length;
+  const newThisMonth = clients.filter(c => {
+    const created = new Date(c.createdAt);
+    const now = new Date();
+    return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+  }).length;
 
   if (isLoading) return (
     <div className="flex h-[50vh] items-center justify-center">
@@ -131,7 +125,7 @@ export default function ClientManagementHub() {
               Client Database
             </h1>
             <p className="text-slate-400 mt-2 text-sm">
-              Manage enterprise relationships, active projects, and portal security clearances.
+              Manage client portal accounts and security clearances.
             </p>
           </div>
           
@@ -159,7 +153,7 @@ export default function ClientManagementHub() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0">
           <div className="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Active Clients</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Clients</p>
               <p className="text-xl font-bold text-white">{clients.length}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
@@ -169,7 +163,7 @@ export default function ClientManagementHub() {
           <div className="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Active Portals</p>
-              <p className="text-xl font-bold text-white">{clients.filter(c => c.portalAccessGranted).length}</p>
+              <p className="text-xl font-bold text-white">{activePortals}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
               <ShieldCheck size={20} className="text-emerald-500" />
@@ -177,11 +171,11 @@ export default function ClientManagementHub() {
           </div>
           <div className="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Avg. Projects</p>
-              <p className="text-xl font-bold text-white">1.5</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Added This Month</p>
+              <p className="text-xl font-bold text-white">{newThisMonth}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
-              <Target size={20} className="text-purple-500" />
+              <Calendar size={20} className="text-purple-500" />
             </div>
           </div>
         </div>
@@ -192,45 +186,46 @@ export default function ClientManagementHub() {
             <table className="w-full text-left text-sm text-slate-400">
               <thead className="bg-slate-950/50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-800/80">
                 <tr>
-                  <th className="px-6 py-4">Enterprise Entity</th>
-                  <th className="px-6 py-4">Contact Protocol</th>
-                  <th className="px-6 py-4">Deployments</th>
+                  <th className="px-6 py-4">Client</th>
+                  <th className="px-6 py-4">Email</th>
+                  <th className="px-6 py-4">Joined</th>
                   <th className="px-6 py-4">Portal Clearance</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
-                {filteredClients.map((client) => (
+                {filteredClients.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-12 text-center text-slate-500">
+                      No client accounts found.
+                    </td>
+                  </tr>
+                ) : filteredClients.map((client) => (
                   <tr key={client.id} className="hover:bg-slate-800/20 transition-colors group">
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="text-slate-200 font-bold flex items-center gap-2">
-                          <Building2 size={14} className="text-slate-500" /> {client.companyName}
+                          <User size={14} className="text-slate-500" /> {client.fullName}
                         </span>
-                        <span className="text-slate-400 mt-1 flex items-center gap-2 text-xs">
-                          <User size={12} /> {client.contactPerson}
-                        </span>
-                        <span className="text-[10px] text-blue-400 mt-1 uppercase tracking-wider">{client.industry}</span>
+                        <span className="text-[10px] text-blue-400 mt-1 uppercase tracking-wider">{client.role}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1 text-xs">
-                        <span className="flex items-center gap-2 hover:text-blue-400 transition-colors"><Mail size={12}/> {client.email}</span>
-                        <span className="flex items-center gap-2 hover:text-blue-400 transition-colors"><Phone size={12}/> {client.phone}</span>
-                      </div>
+                      <span className="flex items-center gap-2 text-xs hover:text-blue-400 transition-colors">
+                        <Mail size={12}/> {client.email}
+                      </span>
                     </td>
                     <td className="px-6 py-4">
-                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300">
-                          {client.activeProjectsCount} Active
-                       </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300">
+                        <Calendar size={12} /> {new Date(client.createdAt).toLocaleDateString()}
+                      </span>
                     </td>
                     <td className="px-6 py-4">
-                      {client.portalAccessGranted ? (
+                      {client.isActive ? (
                         <div className="flex items-center gap-3">
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded">
                             <ShieldCheck size={12} /> Granted
                           </span>
-                          <button onClick={() => togglePortalAccess(client.id, true)} className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition-colors opacity-0 group-hover:opacity-100">
+                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition-colors opacity-0 group-hover:opacity-100">
                             Revoke
                           </button>
                         </div>
@@ -239,16 +234,11 @@ export default function ClientManagementHub() {
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-500/10 border border-slate-500/20 px-2.5 py-1 rounded">
                             <ShieldAlert size={12} /> Restricted
                           </span>
-                          <button onClick={() => togglePortalAccess(client.id, false)} className="text-xs text-emerald-500 hover:text-emerald-400 hover:underline transition-colors opacity-0 group-hover:opacity-100 flex items-center gap-1">
+                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-emerald-500 hover:text-emerald-400 hover:underline transition-colors opacity-0 group-hover:opacity-100 flex items-center gap-1">
                             <Key size={12} /> Grant Access
                           </button>
                         </div>
                       )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button className="p-2 text-slate-500 hover:text-white transition-colors rounded-lg hover:bg-slate-800">
-                        <MoreVertical size={16} />
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -268,31 +258,14 @@ export default function ClientManagementHub() {
             </div>
             
             <form onSubmit={handleAddClient} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Company Name</label>
-                  <input required type="text" value={newClient.companyName} onChange={e => setNewClient({...newClient, companyName: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Industry</label>
-                  <input required type="text" placeholder="e.g. Retail, Fintech" value={newClient.industry} onChange={e => setNewClient({...newClient, industry: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                <input required type="text" value={newClient.fullName} onChange={e => setNewClient({...newClient, fullName: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Primary Contact Person</label>
-                <input required type="text" value={newClient.contactPerson} onChange={e => setNewClient({...newClient, contactPerson: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Login Email</label>
-                  <input required type="email" value={newClient.email} onChange={e => setNewClient({...newClient, email: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Phone</label>
-                  <input required type="tel" value={newClient.phone} onChange={e => setNewClient({...newClient, phone: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
-                </div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Login Email</label>
+                <input required type="email" value={newClient.email} onChange={e => setNewClient({...newClient, email: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
               </div>
 
               <div className="p-4 border border-blue-500/20 bg-blue-500/5 rounded-lg mt-4">

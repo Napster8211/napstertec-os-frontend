@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Users, Plus, ShieldCheck, Mail, Activity, ShieldAlert, Edit2, X, Power } from 'lucide-react';
+import { Users, Plus, ShieldCheck, Mail, Activity, ShieldAlert, Edit2, X, Power, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
 
@@ -26,19 +26,10 @@ export default function TeamDirectory() {
   const loadTeam = async () => {
     try {
       const data = await apiClient('/team');
-      if (data.team?.length > 0) {
-        setTeam(data.team);
-      } else {
-        throw new Error("No team members found.");
-      }
+      setTeam(data.team || []);
     } catch (error: any) {
-      // Safe Fallback for UI if DB is empty or connection fails
-      setTeam([
-        { id: 'usr-1', fullName: 'Sayibu (Napster)', email: 'napster@napstertec.com', role: 'EXECUTIVE_TECHNICAL_DIRECTOR', isActive: true },
-        { id: 'usr-2', fullName: 'Husein', email: 'husein@napstertec.com', role: 'ENGINEER', isActive: true },
-        { id: 'usr-3', fullName: 'Sarah Osei', email: 'sarah@napstertec.com', role: 'BUSINESS_DEVELOPMENT', isActive: true },
-        { id: 'usr-4', fullName: 'Kwame', email: 'kwame@napstertec.com', role: 'MARKETING_MANAGER', isActive: false }
-      ]);
+      toast.error("Could not load team", { description: error.message || "Please try again." });
+      setTeam([]);
     } finally {
       setIsLoading(false);
     }
@@ -66,24 +57,27 @@ export default function TeamDirectory() {
 
     try {
       if (modalMode === 'CREATE') {
-        // WIRING UPGRADE: Provision a new user
-        // await apiClient('/team', { method: 'POST', data: formData });
-        
-        // Optimistic UI update for testing
-        const newUser = { ...formData, id: `usr-${Date.now()}`, isActive: true };
-        setTeam([...team, newUser]);
+        await apiClient('/team/provision', {
+          method: 'POST',
+          data: {
+            fullName: formData.fullName.trim(),
+            email: formData.email.trim(),
+            password: formData.password,
+            role: formData.role
+          }
+        });
         toast.success("User Provisioned", { description: `${formData.fullName} has been added.` });
       } else {
-        // WIRING UPGRADE: Edit existing user
-        // await apiClient(`/team/${formData.id}`, { method: 'PATCH', data: formData });
-        
-        // Optimistic UI update for testing
-        setTeam(team.map(m => m.id === formData.id ? { ...m, fullName: formData.fullName, email: formData.email, role: formData.role } : m));
+        await apiClient(`/team/${formData.id}`, {
+          method: 'PATCH',
+          data: { fullName: formData.fullName.trim(), role: formData.role }
+        });
         toast.success("Profile Updated", { description: `Changes saved for ${formData.fullName}.` });
       }
       setIsModalOpen(false);
+      await loadTeam();
     } catch (error: any) {
-      toast.error("Operation Failed", { description: "Could not save to database." });
+      toast.error("Operation Failed", { description: error.message || "Could not save to database." });
     } finally {
       setIsSubmitting(false);
     }
@@ -95,18 +89,37 @@ export default function TeamDirectory() {
       return;
     }
 
-    setTeam(team.map(member => member.id === userId ? { ...member, isActive: !currentStatus } : member));
+    const nextStatus = !currentStatus;
+    setTeam(team.map(member => member.id === userId ? { ...member, isActive: nextStatus } : member));
 
     try {
-      // await apiClient(`/team/${userId}/access`, { method: 'PATCH', data: { isActive: !currentStatus } });
-      if (!currentStatus) {
+      await apiClient(`/team/${userId}`, {
+        method: 'PATCH',
+        data: { isActive: nextStatus }
+      });
+      if (nextStatus) {
         toast.success("Access Granted", { description: "User system clearance restored." });
       } else {
         toast.error("Access Revoked", { description: "User locked out of NapsterTec OS." });
       }
     } catch (error: any) {
-      toast.error("Sync Failed", { description: "Reverting security status." });
+      toast.error("Sync Failed", { description: error.message || "Reverting security status." });
       loadTeam();
+    }
+  };
+
+  const deleteUser = async (member: TeamMember) => {
+    if (member.role === 'EXECUTIVE_TECHNICAL_DIRECTOR') {
+      toast.error("Security Override", { description: "Cannot delete Executive Director clearance." });
+      return;
+    }
+    if (!window.confirm(`Delete ${member.fullName}? This cannot be undone.`)) return;
+    try {
+      await apiClient(`/team/${member.id}`, { method: 'DELETE' });
+      setTeam(prev => prev.filter(m => m.id !== member.id));
+      toast.success("User Deleted", { description: `${member.fullName} was removed.` });
+    } catch (error: any) {
+      toast.error("Delete Failed", { description: error.message || "Could not delete user." });
     }
   };
 
@@ -153,6 +166,9 @@ export default function TeamDirectory() {
                   </button>
                   <button onClick={() => toggleUserAccess(member.id, member.isActive, member.role)} className={`p-2 rounded-lg border transition-colors ${member.isActive ? 'text-slate-500 hover:text-rose-400 bg-slate-950 border-slate-800' : 'text-rose-500 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'}`} title={member.isActive ? "Revoke Access" : "Restore Access"}>
                     <Power size={14}/>
+                  </button>
+                  <button onClick={() => deleteUser(member)} className="p-2 text-slate-500 hover:text-rose-400 bg-slate-950 rounded-lg border border-slate-800 transition-colors" title="Delete User">
+                    <Trash2 size={14}/>
                   </button>
                 </div>
               </div>
@@ -201,7 +217,7 @@ export default function TeamDirectory() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">Secure Email</label>
-                  <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
+                  <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} disabled={modalMode === 'EDIT'} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">System Role (RBAC)</label>
@@ -212,7 +228,7 @@ export default function TeamDirectory() {
                   >
                     <option value="ENGINEER">ENGINEER</option>
                     <option value="BUSINESS_DEVELOPMENT">BUSINESS DEVELOPMENT</option>
-                    <option value="MARKETING_MANAGER">MARKETING MANAGER</option>
+                    <option value="MARKETING">MARKETING</option>
                     <option value="EXECUTIVE_TECHNICAL_DIRECTOR">EXECUTIVE TECHNICAL DIRECTOR</option>
                   </select>
                 </div>

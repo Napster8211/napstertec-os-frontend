@@ -3,18 +3,25 @@
 import { useEffect, useState } from 'react';
 import { 
   Briefcase, Plus, MoreVertical, Building2, User, Phone, Mail, 
-  Calendar, X, Network, Search, Filter, DollarSign, LayoutList, KanbanSquare 
+  Calendar, X, Network, Search, Filter, DollarSign, LayoutList, KanbanSquare, Trash2 
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LeadStage } from '../../../types'; 
 import { apiClient } from '../../../services/apiClient'; // Injecting the Universal Interceptor
 
 const parseInquiry = (meetingNotes = '') => {
-  const [projectType, ...messageParts] = String(meetingNotes).split('\n\n');
+  const [projectType, ...messageParts] = String(meetingNotes || '').split('\n\n');
   return {
     projectType: projectType || 'Not specified',
     message: messageParts.join('\n\n') || 'No project details provided.'
   };
+};
+
+// Empty optional fields become null, never the literal strings "null" or "undefined".
+const cleanOptional = (value: FormDataEntryValue | null): string | null => {
+  const text = String(value ?? '').trim();
+  if (!text || text.toLowerCase() === 'null' || text.toLowerCase() === 'undefined') return null;
+  return text;
 };
 
 export default function CRMDashboard() {
@@ -34,18 +41,10 @@ export default function CRMDashboard() {
     try {
       // WIRING UPGRADE: A single clean call. Token and JSON parsing are handled automatically.
       const data = await apiClient('/leads');
-      
-      if (data.leads?.length > 0) {
-        setLeads(data.leads);
-      } else {
-        // Safe Fallback for UI if DB is empty during testing
-        setLeads([
-          { id: 'ld-1', companyName: 'Northern Logistics Co.', contactPerson: 'Kwame Mensah', email: 'kwame@nlogistics.com', phone: '+233 24 123 4567', status: 'PROPOSAL_SENT', estimatedValue: 12500, createdAt: new Date().toISOString() },
-          { id: 'ld-2', companyName: 'Tamale Tech Hub', contactPerson: 'Aisha Sulemana', email: 'aisha@tamaletech.org', phone: '+233 20 987 6543', status: 'NEW_LEAD', estimatedValue: 28000, createdAt: new Date().toISOString() }
-        ]);
-      }
+      setLeads(data.leads || []);
     } catch (error: any) {
       toast.error("Network Error", { description: error.message || "Failed to connect to the CRM pipeline." });
+      setLeads([]);
     } finally {
       setIsLoading(false);
     }
@@ -60,10 +59,16 @@ export default function CRMDashboard() {
     setIsSubmitting(true);
 
     try {
-      // WIRING UPGRADE: Clean POST request
       await apiClient('/leads', {
         method: 'POST',
-        data: { ...newLead, status: 'NEW_LEAD' }
+        data: {
+          companyName: newLead.companyName.trim(),
+          contactPerson: newLead.contactPerson.trim(),
+          email: newLead.email.trim(),
+          phone: newLead.phone.trim(),
+          estimatedValue: Number(newLead.estimatedValue) || 0,
+          status: 'NEW_LEAD'
+        }
       });
       
       toast.success("Lead Acquired", { description: `${newLead.companyName} added to pipeline.` });
@@ -78,11 +83,12 @@ export default function CRMDashboard() {
   };
 
   const handleStatusChange = async (id: string, newStatus: string) => {
+    const previous = leads;
+    const previousStatus = leads.find(lead => lead.id === id)?.status;
     // Optimistic UI update for instantaneous feedback
     setLeads(leads.map(lead => lead.id === id ? { ...lead, status: newStatus } : lead));
 
     try {
-      // WIRING UPGRADE: Clean PATCH request
       await apiClient(`/leads/${id}`, {
         method: 'PATCH',
         data: { status: newStatus }
@@ -94,8 +100,20 @@ export default function CRMDashboard() {
           toast.success("Deal Won!", { description: "Lead is ready to be converted to an Active Client."});
       }
     } catch (error: any) {
-      toast.error("Sync Failed", { description: "Reverting status." });
-      fetchLeads(); // Revert on failure
+      setLeads(previous.map(lead => lead.id === id ? { ...lead, status: previousStatus || lead.status } : lead));
+      toast.error("Sync Failed", { description: error.message || "Could not move lead. Status reverted." });
+    }
+  };
+
+  const handleDeleteLead = async (lead: any) => {
+    if (!window.confirm(`Delete lead "${lead.companyName}"? This cannot be undone.`)) return;
+    try {
+      await apiClient(`/leads/${lead.id}`, { method: 'DELETE' });
+      setLeads(prev => prev.filter(l => l.id !== lead.id));
+      if (selectedLead?.id === lead.id) setSelectedLead(null);
+      toast.success("Lead Deleted", { description: `${lead.companyName} was removed from the pipeline.` });
+    } catch (error: any) {
+      toast.error("Delete Failed", { description: error.message || "Could not delete lead." });
     }
   };
 
@@ -104,28 +122,31 @@ export default function CRMDashboard() {
     if (!selectedLead) return;
 
     const form = new FormData(e.currentTarget);
-    const projectType = String(form.get('projectType') || 'Not specified');
-    const message = String(form.get('message') || '');
-    const preferredContact = String(form.get('preferredContact') || 'Email');
-    const budgetRange = String(form.get('budgetRange') || 'Not sure yet');
-    const timeline = String(form.get('timeline') || 'Exploring options');
-    const nextFollowUp = String(form.get('nextFollowUp') || '');
+    const projectType = cleanOptional(form.get('projectType')) || 'Not specified';
+    const message = cleanOptional(form.get('message')) || '';
+    const preferredContact = cleanOptional(form.get('preferredContact')) || 'Email';
+    const budgetRange = cleanOptional(form.get('budgetRange')) || 'Not sure yet';
+    const timeline = cleanOptional(form.get('timeline')) || 'Exploring options';
+    const nextFollowUp = cleanOptional(form.get('nextFollowUp'));
+    const estimatedValue = Number(form.get('estimatedValue')) || 0;
+    const meetingNotes = `${projectType}\n\n${message}`;
     setIsSavingDetails(true);
 
     try {
       const data = await apiClient(`/leads/${selectedLead.id}`, {
         method: 'PATCH',
         data: {
-          meetingNotes: `${projectType}\n\n${message}`,
+          meetingNotes,
           projectType,
           inquiryMessage: message,
           preferredContact,
           budgetRange,
           timeline,
-          nextFollowUp: nextFollowUp || null
+          estimatedValue,
+          nextFollowUp
         }
       });
-      const updatedLead = data.lead || { ...selectedLead, meetingNotes: `${projectType}\n\n${message}`, nextFollowUp: nextFollowUp || null };
+      const updatedLead = data.lead || { ...selectedLead, meetingNotes, nextFollowUp, estimatedValue };
       setLeads(leads.map(lead => lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead));
       setSelectedLead(updatedLead);
       toast.success('Lead details saved');
@@ -290,10 +311,13 @@ export default function CRMDashboard() {
                             onClick={(e) => e.stopPropagation()}
                           >
                             <option value="NEW_LEAD" className="bg-slate-900 text-slate-300">Move: New</option>
+                            <option value="CONTACTED" className="bg-slate-900 text-slate-300">Move: Contacted</option>
                             <option value="DISCOVERY_CALL" className="bg-slate-900 text-slate-300">Move: Discovery</option>
+                            <option value="DEMO_SCHEDULED" className="bg-slate-900 text-slate-300">Move: Demo</option>
                             <option value="PROPOSAL_SENT" className="bg-slate-900 text-slate-300">Move: Proposal</option>
                             <option value="NEGOTIATION" className="bg-slate-900 text-slate-300">Move: Negotiation</option>
                             <option value="CLOSED_WON" className="bg-slate-900 text-emerald-400">Move: Won</option>
+                            <option value="REJECTED" className="bg-slate-900 text-rose-400">Move: Rejected</option>
                           </select>
                         </div>
                         
@@ -305,12 +329,24 @@ export default function CRMDashboard() {
                         </div>
 
                         <div className="flex items-center gap-2 border-t border-slate-800 pt-3">
-                          <a href={lead.phone ? `tel:${lead.phone}` : undefined} onClick={(e) => e.stopPropagation()} className={`flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors ${!lead.phone ? 'opacity-50 cursor-not-allowed' : ''}`} aria-disabled={!lead.phone}>
-                            <Phone size={12} /> Call
-                          </a>
-                          <a href={`mailto:${lead.email}`} onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
-                            <Mail size={12} /> Email
-                          </a>
+                          {lead.phone ? (
+                            <a href={`tel:${lead.phone}`} onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
+                              <Phone size={12} /> Call
+                            </a>
+                          ) : (
+                            <span aria-disabled="true" className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 rounded border border-slate-800 text-xs text-slate-500 opacity-50 cursor-not-allowed">
+                              <Phone size={12} /> Call
+                            </span>
+                          )}
+                          {lead.email ? (
+                            <a href={`mailto:${lead.email}`} onClick={(e) => e.stopPropagation()} className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors">
+                              <Mail size={12} /> Email
+                            </a>
+                          ) : (
+                            <span aria-disabled="true" className="flex-1 flex items-center justify-center gap-2 py-1.5 bg-slate-900 rounded border border-slate-800 text-xs text-slate-500 opacity-50 cursor-not-allowed">
+                              <Mail size={12} /> Email
+                            </span>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -388,8 +424,11 @@ export default function CRMDashboard() {
                       </td>
 
                       <td className="px-6 py-4 text-right">
-                        <button className="p-2 text-slate-500 hover:text-white transition-colors rounded-lg hover:bg-slate-800">
+                        <button onClick={() => setSelectedLead(lead)} className="p-2 text-slate-500 hover:text-white transition-colors rounded-lg hover:bg-slate-800" title="Open lead">
                           <MoreVertical size={16} />
+                        </button>
+                        <button onClick={() => handleDeleteLead(lead)} className="p-2 text-slate-500 hover:text-rose-400 transition-colors rounded-lg hover:bg-slate-800" title="Delete lead" aria-label={`Delete ${lead.companyName}`}>
+                          <Trash2 size={16} />
                         </button>
                       </td>
 
@@ -452,9 +491,15 @@ export default function CRMDashboard() {
                     <input id="lead-timeline" name="timeline" defaultValue={selectedLead.timeline || 'Exploring options'} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
                   </div>
                 </div>
-                <div>
-                  <label htmlFor="lead-follow-up" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Next follow-up</label>
-                  <input id="lead-follow-up" name="nextFollowUp" type="datetime-local" defaultValue={selectedLead.nextFollowUp ? new Date(selectedLead.nextFollowUp).toISOString().slice(0, 16) : ''} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="lead-follow-up" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Next follow-up</label>
+                    <input id="lead-follow-up" name="nextFollowUp" type="datetime-local" defaultValue={selectedLead.nextFollowUp ? new Date(selectedLead.nextFollowUp).toISOString().slice(0, 16) : ''} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label htmlFor="lead-estimated-value" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Estimated value (GHS)</label>
+                    <input id="lead-estimated-value" name="estimatedValue" type="number" min="0" step="any" defaultValue={Number(selectedLead.estimatedValue) || 0} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-sm font-bold text-emerald-400 outline-none focus:border-emerald-500" />
+                  </div>
                 </div>
                 <div>
                   <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Activity timeline</p>
@@ -462,7 +507,10 @@ export default function CRMDashboard() {
                     {(selectedLead.activities || []).length === 0 ? <p className="text-sm text-slate-500">No activity recorded yet.</p> : selectedLead.activities.map((activity: any) => <div key={activity.id} className="border-b border-slate-800 pb-3 last:border-0 last:pb-0"><p className="text-xs font-bold uppercase tracking-wider text-blue-300">{String(activity.type).replaceAll('_', ' ')}</p><p className="mt-1 text-sm text-slate-300">{activity.content}</p><p className="mt-1 text-xs text-slate-500">{new Date(activity.createdAt).toLocaleString()} · {activity.user?.fullName || 'System'}</p></div>)}
                   </div>
                 </div>
-                <div className="flex gap-3 border-t border-slate-800 pt-5">
+                <div className="flex flex-col gap-3 border-t border-slate-800 pt-5 sm:flex-row">
+                  <button type="button" onClick={() => handleDeleteLead(selectedLead)} className="flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-400 hover:bg-rose-500/20">
+                    <Trash2 size={16} /> Delete
+                  </button>
                   <button type="button" onClick={() => setSelectedLead(null)} className="flex-1 rounded-lg bg-slate-800 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Close</button>
                   <button type="submit" disabled={isSavingDetails} className="flex-1 rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-60">{isSavingDetails ? 'Saving…' : 'Save follow-up'}</button>
                 </div>

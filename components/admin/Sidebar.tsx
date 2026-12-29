@@ -27,10 +27,10 @@ export default function AdminSidebar({ user }: SidebarProps) {
   const menuSections = [
     {
       title: "EXECUTIVE",
-      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING_MANAGER'],
+      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING'],
       items: [
-        { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT', 'MARKETING_MANAGER'] },
-        { name: 'Analytics', icon: Activity, path: '/admin/analytics', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING_MANAGER'] },
+        { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT', 'MARKETING'] },
+        { name: 'Analytics', icon: Activity, path: '/admin/analytics', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING'] },
         { name: 'Operations Center', icon: Target, path: '/admin/operations', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
       ]
     },

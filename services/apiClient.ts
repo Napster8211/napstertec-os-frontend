@@ -29,12 +29,14 @@ export const apiClient = async (endpoint: string, options: FetchOptions = {}) =>
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      // Global 401 Unauthorized Handler (e.g., token expired)
-      if (response.status === 401 && typeof window !== 'undefined') {
+      const requestPath = endpoint.split('?')[0];
+      // Global 401 Unauthorized Handler (e.g., token expired).
+      // Skip the login request so the login form can show the error message.
+      if (response.status === 401 && requestPath !== '/auth/login' && typeof window !== 'undefined') {
         localStorage.removeItem('os_token');
         window.location.href = '/admin'; // Force redirect to login
       }
-      
+
       throw new Error(data?.error || data?.message || `HTTP Error: ${response.status}`);
     }
 
