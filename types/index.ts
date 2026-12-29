@@ -6,7 +6,7 @@
 export type SystemRole = 
   | 'EXECUTIVE_TECHNICAL_DIRECTOR' 
   | 'BUSINESS_DEVELOPMENT' 
-  | 'MARKETING_MANAGER' 
+  | 'MARKETING' 
   | 'ENGINEER' 
   | 'CLIENT';
 
@@ -45,14 +45,12 @@ export interface Lead {
 
 export interface Client {
   id: string;
-  companyName: string;
-  contactPerson: string;
+  fullName: string;
   email: string;
-  phone: string;
-  industry: string;
-  relationshipManagerId: string;
-  activeProjectsCount: number;
-  portalAccessGranted: boolean;
+  role: SystemRole;
+  isActive: boolean;
+  createdAt: string;
+  profileImage?: string | null;
 }
 
 // ==========================================
@@ -119,18 +117,32 @@ export interface Project {
 // ==========================================
 // SUPPORT CENTER
 // ==========================================
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_CLIENT' | 'RESOLVED' | 'CLOSED';
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_CLIENT' | 'RESOLVED';
 export type TicketPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
+
+export interface TicketMessage {
+  id: string;
+  ticketId: string;
+  senderId: string;
+  type: 'PUBLIC' | 'INTERNAL';
+  content: string;
+  createdAt: string;
+  sender?: { fullName: string; role: string };
+}
 
 export interface SupportTicket {
   id: string;
   subject: string;
+  description?: string;
   clientId: string;
   projectId: string;
   status: TicketStatus;
   priority: TicketPriority;
   assignedStaffId?: string;
   createdAt: string;
+  client?: { fullName: string; email: string };
+  project?: { title: string };
+  messages?: TicketMessage[];
 }
 
 // ==========================================
