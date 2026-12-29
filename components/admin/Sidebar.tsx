@@ -8,7 +8,7 @@ import {
   ShieldAlert, Settings, Network, ShieldCheck
 } from 'lucide-react';
 import { User } from '../../types';
-import { authService } from '../../services/authService';
+import { getRoleLabel, isAdminPathAllowed } from '../../lib/roles';
 
 interface SidebarProps {
   user: User | null;
@@ -19,49 +19,42 @@ export default function AdminSidebar({ user }: SidebarProps) {
 
   if (!user) return null;
 
-  // RBAC Permission Engine
-  const canAccess = (allowedRoles: string[]) => {
-    return authService.hasPermission(user.role, allowedRoles as any);
-  };
+  const canAccessPath = (path: string) => isAdminPathAllowed(user.role, path);
 
   const menuSections = [
     {
       title: "EXECUTIVE",
-      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING'],
       items: [
-        { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT', 'MARKETING'] },
-        { name: 'Analytics', icon: Activity, path: '/admin/analytics', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'MARKETING'] },
-        { name: 'Operations Center', icon: Target, path: '/admin/operations', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
+        { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard' },
+        { name: 'Analytics', icon: Activity, path: '/admin/analytics' },
+        { name: 'Operations Center', icon: Target, path: '/admin/operations' },
       ]
     },
     {
       title: "BUSINESS",
-      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'],
       items: [
-        { name: 'CRM & Leads', icon: Network, path: '/admin/crm', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
-        { name: 'Clients', icon: Users, path: '/admin/clients', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
-        { name: 'Contracts', icon: Briefcase, path: '/admin/contracts', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
-        { name: 'Invoices', icon: CreditCard, path: '/admin/invoices', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
+        { name: 'CRM & Leads', icon: Network, path: '/admin/crm' },
+        { name: 'Clients', icon: Users, path: '/admin/clients' },
+        { name: 'Contracts', icon: Briefcase, path: '/admin/contracts' },
+        { name: 'Invoices', icon: CreditCard, path: '/admin/invoices' },
       ]
     },
     {
       title: "DELIVERY",
-      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'],
       items: [
-        { name: 'Projects', icon: FolderGit2, path: '/admin/projects', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Portfolio', icon: Briefcase, path: '/admin/portfolio', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Deployments', icon: Rocket, path: '/admin/deployments', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Support Center', icon: LifeBuoy, path: '/admin/support', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR', 'BUSINESS_DEVELOPMENT'] },
+        { name: 'Projects', icon: FolderGit2, path: '/admin/projects' },
+        { name: 'Portfolio', icon: Briefcase, path: '/admin/portfolio' },
+        { name: 'Deployments', icon: Rocket, path: '/admin/deployments' },
+        { name: 'Support Center', icon: LifeBuoy, path: '/admin/support' },
       ]
     },
     {
       title: "SYSTEM",
-      roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'],
       items: [
-        { name: 'Squad & Access', icon: ShieldCheck, path: '/admin/team', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Audit Logs', icon: FileText, path: '/admin/audit', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Security', icon: ShieldAlert, path: '/admin/security', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
-        { name: 'Settings', icon: Settings, path: '/admin/settings', roles: ['EXECUTIVE_TECHNICAL_DIRECTOR'] },
+        { name: 'Squad & Access', icon: ShieldCheck, path: '/admin/team' },
+        { name: 'Audit Logs', icon: FileText, path: '/admin/audit' },
+        { name: 'Security', icon: ShieldAlert, path: '/admin/security' },
+        { name: 'Settings', icon: Settings, path: '/admin/settings' },
       ]
     }
   ];
@@ -76,15 +69,16 @@ export default function AdminSidebar({ user }: SidebarProps) {
         </div>
         <div>
           <h2 className="text-white font-bold tracking-tight text-sm">NapsterTec OS</h2>
-          <p className="text-[10px] text-slate-500 uppercase tracking-widest">{user.role.replace(/_/g, ' ')}</p>
+          <p className="text-[10px] text-slate-500 uppercase tracking-widest">{getRoleLabel(user.role)}</p>
         </div>
       </div>
 
       {/* Navigation Matrix */}
       <div className="flex-1 overflow-y-auto py-6 px-4 space-y-8 no-scrollbar">
         {menuSections.map((section, idx) => {
+          const visibleItems = section.items.filter(item => canAccessPath(item.path));
           // Hide entire section if user lacks clearance
-          if (!canAccess(section.roles)) return null;
+          if (visibleItems.length === 0) return null;
 
           return (
             <div key={idx}>
@@ -92,9 +86,7 @@ export default function AdminSidebar({ user }: SidebarProps) {
                 {section.title}
               </h3>
               <div className="space-y-1">
-                {section.items.map((item, i) => {
-                  // Hide specific item if user lacks clearance
-                  if (!canAccess(item.roles)) return null;
+                {visibleItems.map((item, i) => {
                   
                   const isActive = pathname.startsWith(item.path);
                   
@@ -125,7 +117,7 @@ export default function AdminSidebar({ user }: SidebarProps) {
           </div>
           <div className="overflow-hidden">
             <p className="text-sm font-bold text-slate-200 truncate">{user.fullName}</p>
-            <p className="text-[10px] text-blue-400 truncate uppercase">{user.role.replace(/_/g, ' ')}</p>
+            <p className="text-[10px] text-blue-400 truncate uppercase">{getRoleLabel(user.role)}</p>
           </div>
         </div>
       </div>

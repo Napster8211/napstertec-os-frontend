@@ -1,6 +1,5 @@
 import TeamBadge from '@/components/site/TeamBadge';
-
-const titleCase = (r: string) => r.includes('_') || r === r.toUpperCase() ? r.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : r;
+import { getRoleLabel } from '@/lib/roles';
 import Link from 'next/link';
 
 async function getLiveTeam() {
@@ -83,7 +82,7 @@ export default async function AboutPage() {
           <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Core Leadership</h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
             {displayTeam.map((member: any) => (
-              <TeamBadge key={member.id} name={member.name || member.fullName} role={member.siteTitle || titleCase(member.role)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
+              <TeamBadge key={member.id} name={member.name || member.fullName} role={member.siteTitle || getRoleLabel(member.role)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
             ))}
           </div>
         </div>

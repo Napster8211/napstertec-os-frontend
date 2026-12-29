@@ -4,6 +4,11 @@
 // RBAC & SYSTEM TYPES
 // ==========================================
 export type SystemRole = 
+  | 'FOUNDER_CEO'
+  | 'FOUNDER_CTO'
+  | 'FOUNDER_COO'
+  | 'FOUNDER_CFO'
+  | 'FOUNDER_CCO'
   | 'EXECUTIVE_TECHNICAL_DIRECTOR' 
   | 'BUSINESS_DEVELOPMENT' 
   | 'MARKETING' 
