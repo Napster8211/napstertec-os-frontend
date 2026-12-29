@@ -1,45 +1,90 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
-  LayoutDashboard, Activity, Target, Users, Briefcase, 
-  CreditCard, FolderGit2, Rocket, LifeBuoy, AlertTriangle, 
-  TrendingUp, Clock, CheckCircle2, ArrowRight
+  Activity, Target, FolderGit2, LifeBuoy, AlertTriangle, 
+  TrendingUp, ArrowRight, DollarSign, CheckCircle2
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { User } from '../../../types';
 import { authService } from '../../../services/authService';
+import { apiClient } from '../../../services/apiClient';
+
+interface DashboardProject {
+  id: string;
+  title: string;
+  description?: string;
+  status: string;
+  lead?: { companyName?: string };
+}
+
+interface DashboardLead {
+  id: string;
+  companyName: string;
+  contactPerson?: string;
+  status: string;
+  estimatedValue?: number;
+  createdAt: string;
+}
+
+interface DashboardTicket {
+  id: string;
+  subject: string;
+  status: string;
+  priority?: string;
+  client?: { fullName?: string };
+  project?: { title?: string };
+}
+
+const statusStyles: Record<string, string> = {
+  NEW_LEAD: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  CONTACTED: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  DISCOVERY_CALL: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  DEMO_SCHEDULED: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+  PROPOSAL_SENT: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+  NEGOTIATION: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+  CLOSED_WON: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  REJECTED: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+};
 
 export default function AdminDashboard() {
-  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [projects, setProjects] = useState<DashboardProject[]>([]);
+  const [leads, setLeads] = useState<DashboardLead[]>([]);
+  const [tickets, setTickets] = useState<DashboardTicket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Enterprise Authentication Guard
   useEffect(() => {
     const initializeCommandCenter = async () => {
       try {
-        // In Phase 2, this will hit your actual /api/auth/me endpoint via authService
         const token = localStorage.getItem('os_token');
         if (!token) throw new Error("No secure token found");
 
-        // Mocking the user response for now to allow UI development
-        setUser({
-          id: 'admin-1',
-          email: 'napster@napstertec.com',
-          fullName: 'Sayibu',
-          role: 'EXECUTIVE_TECHNICAL_DIRECTOR',
-          isActive: true
-        });
-      } catch (error) {
-        authService.terminateSession();
+        const [currentUser, projectsData, leadsData, ticketsData] = await Promise.all([
+          authService.getCurrentUser(),
+          apiClient('/projects'),
+          apiClient('/leads'),
+          apiClient('/support/tickets')
+        ]);
+
+        setUser(currentUser);
+        setProjects(projectsData.projects || []);
+        setLeads(leadsData.leads || []);
+        setTickets(ticketsData.tickets || []);
+      } catch (error: any) {
+        if (!localStorage.getItem('os_token')) {
+          authService.terminateSession();
+          return;
+        }
+        toast.error("Could not load dashboard data", { description: error.message || "Please try again." });
       } finally {
         setIsLoading(false);
       }
     };
 
     initializeCommandCenter();
-  }, [router]);
+  }, []);
 
   if (isLoading) {
     return (
@@ -51,6 +96,21 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  const openLeads = leads.filter(l => l.status !== 'CLOSED_WON' && l.status !== 'REJECTED');
+  const openTickets = tickets.filter(t => t.status !== 'RESOLVED');
+  const pipelineValue = leads.reduce((sum, l) => sum + (Number(l.estimatedValue) || 0), 0);
+  const attentionProjects = projects.filter(p => p.status !== 'DEPLOYED');
+  const recentLeads = [...leads]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
+
+  const kpis = [
+    { label: 'Active Pipeline Value', value: `GHS ${pipelineValue.toLocaleString()}`, trend: `${openLeads.length} open leads`, icon: DollarSign, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+    { label: 'Active Projects', value: String(attentionProjects.length), trend: `${projects.length} total`, icon: FolderGit2, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+    { label: 'Open Leads', value: String(openLeads.length), trend: `${leads.length} in pipeline`, icon: Target, color: 'text-purple-500', bg: 'bg-purple-500/10' },
+    { label: 'Open Support Tickets', value: String(openTickets.length), trend: `${tickets.length} total`, icon: LifeBuoy, color: 'text-amber-500', bg: 'bg-amber-500/10' }
+  ];
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
@@ -67,7 +127,7 @@ export default function AdminDashboard() {
               Operations Center
             </h1>
             <p className="text-slate-400 mt-2 text-sm">
-              System nominal. Welcome back, Executive Director.
+              {user ? `Welcome back, ${user.fullName}.` : 'Welcome back.'} Live system overview.
             </p>
           </div>
           <div className="flex items-center gap-3 bg-slate-900/50 border border-slate-800 rounded-lg p-2 px-4 shadow-lg">
@@ -78,12 +138,7 @@ export default function AdminDashboard() {
 
         {/* KPI EXECUTIVE SUMMARY */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Monthly Revenue', value: 'GHS 45,200', trend: '+12.5%', icon: CreditCard, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-            { label: 'Active Projects', value: '8', trend: '2 Pending', icon: FolderGit2, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-            { label: 'New Leads (Pipeline)', value: '14', trend: '+3 This Week', icon: Target, color: 'text-purple-500', bg: 'bg-purple-500/10' },
-            { label: 'Open Support Tickets', value: '3', trend: '1 Urgent', icon: LifeBuoy, color: 'text-amber-500', bg: 'bg-amber-500/10' }
-          ].map((kpi, i) => (
+          {kpis.map((kpi, i) => (
             <div key={i} className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 hover:border-slate-700 transition-colors">
               <div className="flex justify-between items-start mb-4">
                 <div className={`p-3 rounded-xl ${kpi.bg}`}>
@@ -111,38 +166,36 @@ export default function AdminDashboard() {
                   <AlertTriangle size={18} className="text-amber-500" />
                   Attention Required
                 </h3>
-                <button className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1">
+                <Link href="/admin/projects" className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1">
                   View All Projects <ArrowRight size={14} />
-                </button>
+                </Link>
               </div>
               <div className="p-6 space-y-4">
-                {/* Mock Alert Item */}
-                <div className="flex items-start justify-between p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl">
-                  <div className="flex gap-4">
-                    <div className="mt-1"><FolderGit2 size={18} className="text-amber-500" /></div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-200">Tacorabama E-Commerce Update</h4>
-                      <p className="text-xs text-slate-400 mt-1">Deadline approaching in 48 hours. Frontend integration pending.</p>
-                    </div>
+                {attentionProjects.length === 0 ? (
+                  <div className="flex items-center gap-3 p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl text-sm text-slate-300">
+                    <CheckCircle2 size={18} className="text-emerald-500" />
+                    All projects are deployed.
                   </div>
-                  <button className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-medium text-white hover:bg-slate-800 transition-colors">
-                    Review
-                  </button>
-                </div>
-                
-                {/* Mock Deployment Item */}
-                <div className="flex items-start justify-between p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
-                  <div className="flex gap-4">
-                    <div className="mt-1"><Rocket size={18} className="text-emerald-500" /></div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-200">BizFlow Ghana App</h4>
-                      <p className="text-xs text-slate-400 mt-1">Awaiting final executive approval for production deployment.</p>
+                ) : attentionProjects.map((project) => (
+                  <div key={project.id} className="flex items-start justify-between gap-4 p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                    <div className="flex gap-4">
+                      <div className="mt-1"><FolderGit2 size={18} className="text-amber-500" /></div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-200">{project.title}</h4>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Stage: {project.status.replace(/_/g, ' ')}
+                          {project.lead?.companyName ? ` · ${project.lead.companyName}` : ''}
+                        </p>
+                      </div>
                     </div>
+                    <Link
+                      href={`/admin/projects/${project.id}`}
+                      className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-medium text-white hover:bg-slate-800 transition-colors shrink-0"
+                    >
+                      Review
+                    </Link>
                   </div>
-                  <button className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold text-white transition-colors shadow-lg shadow-emerald-500/20">
-                    Authorize Deploy
-                  </button>
-                </div>
+                ))}
               </div>
             </div>
 
@@ -150,9 +203,11 @@ export default function AdminDashboard() {
             <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden">
               <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <TrendingUp size={18} className="text-blue-500" />
-                  Recent Deal Flow
+                  <TrendingUp size={18} className="text-blue-500" /> Recent Deal Flow
                 </h3>
+                <Link href="/admin/crm" className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1">
+                  Open CRM <ArrowRight size={14} />
+                </Link>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm text-slate-400">
@@ -165,18 +220,24 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">
-                    <tr className="hover:bg-slate-800/20 transition-colors">
-                      <td className="px-6 py-4 font-medium text-slate-200">Northern Logistics Co.</td>
-                      <td className="px-6 py-4"><span className="px-2 py-1 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded text-[10px] font-bold tracking-wider">PROPOSAL SENT</span></td>
-                      <td className="px-6 py-4 text-slate-300">GHS 12,500</td>
-                      <td className="px-6 py-4"><button className="text-blue-400 hover:text-blue-300">View</button></td>
-                    </tr>
-                    <tr className="hover:bg-slate-800/20 transition-colors">
-                      <td className="px-6 py-4 font-medium text-slate-200">Tamale Tech Hub</td>
-                      <td className="px-6 py-4"><span className="px-2 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded text-[10px] font-bold tracking-wider">CLOSED WON</span></td>
-                      <td className="px-6 py-4 text-slate-300">GHS 28,000</td>
-                      <td className="px-6 py-4"><button className="text-blue-400 hover:text-blue-300">View</button></td>
-                    </tr>
+                    {recentLeads.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-8 text-center text-slate-500">No leads yet.</td>
+                      </tr>
+                    ) : recentLeads.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-slate-800/20 transition-colors">
+                        <td className="px-6 py-4 font-medium text-slate-200">{lead.companyName}</td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2 py-1 border rounded text-[10px] font-bold tracking-wider ${statusStyles[lead.status] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'}`}>
+                            {lead.status.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-slate-300">GHS {(Number(lead.estimatedValue) || 0).toLocaleString()}</td>
+                        <td className="px-6 py-4">
+                          <Link href="/admin/crm" className="text-blue-400 hover:text-blue-300">View</Link>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -184,66 +245,34 @@ export default function AdminDashboard() {
 
           </div>
 
-          {/* RIGHT COLUMN: TEAM & SCHEDULING */}
+          {/* RIGHT COLUMN: LIVE SUPPORT QUEUE */}
           <div className="space-y-8">
-            
-            {/* Upcoming Meetings */}
             <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
-              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
-                <Clock size={16} className="text-blue-500" /> Today's Schedule
-              </h3>
-              <div className="space-y-4">
-                <div className="flex gap-4 p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                  <div className="flex flex-col items-center justify-center px-3 border-r border-slate-800">
-                    <span className="text-xs text-slate-500 font-bold uppercase">PM</span>
-                    <span className="text-lg font-bold text-white">2:00</span>
-                  </div>
-                  <div className="flex-1 py-1">
-                    <p className="text-sm font-bold text-slate-200">Architecture Review</p>
-                    <p className="text-xs text-slate-500 mt-0.5">Internal Team • Google Meet</p>
-                  </div>
-                </div>
-                <div className="flex gap-4 p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                  <div className="flex flex-col items-center justify-center px-3 border-r border-slate-800">
-                    <span className="text-xs text-slate-500 font-bold uppercase">PM</span>
-                    <span className="text-lg font-bold text-white">4:30</span>
-                  </div>
-                  <div className="flex-1 py-1">
-                    <p className="text-sm font-bold text-slate-200">Client Onboarding</p>
-                    <p className="text-xs text-slate-500 mt-0.5">BizFlow Execs • Zoom</p>
-                  </div>
-                </div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <LifeBuoy size={16} className="text-blue-500" /> Open Tickets
+                </h3>
+                <Link href="/admin/support" className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1">
+                  Support <ArrowRight size={14} />
+                </Link>
               </div>
-            </div>
-
-            {/* Team Utilization */}
-            <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
-              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
-                <Users size={16} className="text-blue-500" /> Squad Utilization
-              </h3>
-              <div className="space-y-5">
-                {[
-                  { name: 'Husein', role: 'Full Stack', load: 85, status: 'ONLINE' },
-                  { name: 'Sarah', role: 'Project Manager', load: 60, status: 'ONLINE' },
-                  { name: 'David', role: 'UI/UX Design', load: 30, status: 'AWAY' }
-                ].map((member, i) => (
-                  <div key={i}>
-                    <div className="flex justify-between text-xs mb-2">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${member.status === 'ONLINE' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
-                        <span className="font-bold text-slate-200">{member.name}</span>
-                        <span className="text-slate-500">({member.role})</span>
-                      </div>
-                      <span className="font-medium text-slate-400">{member.load}%</span>
-                    </div>
-                    <div className="w-full bg-slate-950 rounded-full h-1.5 border border-slate-800">
-                      <div className={`h-1.5 rounded-full ${member.load > 80 ? 'bg-amber-500' : 'bg-blue-500'}`} style={{ width: `${member.load}%` }}></div>
-                    </div>
-                  </div>
+              <div className="space-y-3">
+                {openTickets.length === 0 ? (
+                  <p className="text-sm text-slate-500">No open support tickets.</p>
+                ) : openTickets.slice(0, 5).map((ticket) => (
+                  <Link key={ticket.id} href="/admin/support" className="block p-3 bg-slate-950 border border-slate-800 rounded-xl hover:border-slate-700 transition-colors">
+                    <p className="text-sm font-bold text-slate-200 truncate">{ticket.subject}</p>
+                    <p className="text-xs text-slate-500 mt-1 truncate">
+                      {ticket.client?.fullName || 'Unknown client'}
+                      {ticket.project?.title ? ` · ${ticket.project.title}` : ''}
+                    </p>
+                    <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      {ticket.status.replace(/_/g, ' ')}
+                    </span>
+                  </Link>
                 ))}
               </div>
             </div>
-
           </div>
         </div>
       </div>
