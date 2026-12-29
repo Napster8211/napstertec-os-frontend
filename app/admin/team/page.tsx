@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Users, Plus, ShieldCheck, ShieldAlert, Mail, Edit2, X, Power, Trash2, Globe, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
+import { getRoleLabel, ROLE_LABELS, TEAM_ROLE_OPTIONS } from '../../../lib/roles';
 
 interface TeamMember {
   id: string;
@@ -281,7 +282,7 @@ export default function TeamDirectory() {
               <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-800/50">
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                   <span className="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[9px] font-bold uppercase tracking-widest text-blue-400 truncate max-w-[150px]">
-                    {member.role.replace(/_/g, ' ')}
+                    {getRoleLabel(member.role)}
                   </span>
                   <span
                     className={`px-2 py-1 rounded text-[9px] font-bold uppercase tracking-widest border ${member.showOnSite ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}
@@ -332,10 +333,9 @@ export default function TeamDirectory() {
                     onChange={e => setFormData({...formData, role: e.target.value})} 
                     className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none cursor-pointer appearance-none font-bold"
                   >
-                    <option value="ENGINEER">ENGINEER</option>
-                    <option value="BUSINESS_DEVELOPMENT">BUSINESS DEVELOPMENT</option>
-                    <option value="MARKETING">MARKETING</option>
-                    <option value="EXECUTIVE_TECHNICAL_DIRECTOR">EXECUTIVE TECHNICAL DIRECTOR</option>
+                    {TEAM_ROLE_OPTIONS.map(role => (
+                      <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                    ))}
                   </select>
                 </div>
 
