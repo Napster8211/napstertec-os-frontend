@@ -74,23 +74,35 @@ export interface Milestone {
 
 export interface Document {
   id: string;
-  name: string;
-  type: string;
-  uploader: string;
-  date: string;
-  size: string;
-  version: string;
-  url?: string;
+  fileName: string;
+  fileType: string;
+  createdAt: string;
+  uploadedBy?: { fullName: string };
+  downloadUrl?: string;
+}
+
+export type MeetingStatus = 'REQUESTED' | 'APPROVED' | 'CANCELLED' | 'COMPLETED';
+
+export interface Meeting {
+  id: string;
+  projectId?: string;
+  purpose: string;
+  notes?: string | null;
+  scheduledFor: string;
+  status: MeetingStatus | string;
+  createdAt?: string;
+  requestedBy?: { id?: string; fullName: string; role: string };
 }
 
 export interface Message {
   id: string;
-  type: 'SYSTEM' | 'TEAM' | 'CLIENT';
-  sender?: string;
-  role?: string;
   content: string;
-  timestamp: string;
-  status?: 'SENT' | 'DELIVERED' | 'SEEN';
+  isRead?: boolean;
+  attachmentUrl?: string | null;
+  projectId?: string;
+  senderId?: string;
+  createdAt: string;
+  sender: { id?: string; fullName: string; role: string };
 }
 
 export interface Project {
@@ -109,8 +121,7 @@ export interface Project {
   documents: Document[];
   invoices: Invoice[];
   messages: Message[];
-  gallery: any[];
-  meetings: any[];
+  meetings: Meeting[];
   activities: any[];
 }
 
@@ -154,9 +165,9 @@ export interface Invoice {
   id: string;
   clientId?: string; // Added for Admin CRM mapping
   projectId?: string; // Added for Admin CRM mapping
-  number: string;
-  date: string;
-  due: string;
-  amount: string;
+  invoiceNumber: string;
+  issueDate: string;
+  amount: string | number;
   status: InvoiceStatus;
+  pdfUrl?: string | null;
 }
