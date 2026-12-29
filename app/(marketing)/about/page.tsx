@@ -30,14 +30,7 @@ export default async function AboutPage() {
     },
     {
       id: '2',
-      name: 'HUSEIN ADAM',
-      role: 'Marketing & Brand Communications Manager',
-      bio: 'Responsible for building brand visibility, managing digital campaigns, and promoting innovative technology solutions across multiple platforms. Focused on strategic marketing, audience engagement, and positioning NapsterTec Group as a modern technology and digital solutions company.',
-      image: '/team/photo.jpg'
-    },
-    {
-      id: '3',
-      name: 'ABDUL-RAFIU ALHASSAN',
+      name: 'ALHASSAN ABDUL-RAFIU',
       role: 'Business Development & Client Relations Specialist',
       bio: 'Focused on helping businesses modernize their digital presence through innovative technology solutions. Skilled in client communication, relationship management, business outreach, and presenting tailored digital solutions that help organizations grow, improve efficiency, and strengthen their online presence.',
       image: '/team/team.jpg'
@@ -90,7 +83,7 @@ export default async function AboutPage() {
           <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Core Leadership</h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
             {displayTeam.map((member: any) => (
-              <TeamBadge key={member.id} name={member.name || member.fullName} role={titleCase(member.role)} bio={member.bio} image={member.image || member.profileImage} />
+              <TeamBadge key={member.id} name={member.name || member.fullName} role={member.siteTitle || titleCase(member.role)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
             ))}
           </div>
         </div>
