@@ -4,6 +4,11 @@ import { PointerEvent, useEffect, useRef, useState } from 'react';
 
 type Props = { name: string; role: string; bio?: string; image?: string };
 
+// Local static assets (/team/...) can use the image optimizer.
+// API photo routes (/api/public/team/:id/photo) and external URLs are served as-is
+// so the optimizer does not reject them.
+const canOptimize = (src: string) => src.startsWith('/') && !src.startsWith('/api/');
+
 export default function TeamBadge({ name, role, bio, image }: Props) {
   const hang = useRef<HTMLDivElement>(null);
   const s = useRef({ angle: 0, speed: 0, drag: false, startX: 0, moved: 0, frame: 0 });
@@ -42,6 +47,8 @@ export default function TeamBadge({ name, role, bio, image }: Props) {
   };
   const up = () => { if (s.current.drag) { s.current.drag = false; swing(); } };
 
+  const unoptimized = !image || !canOptimize(image);
+
   return <div className="flex flex-col items-center [perspective:1000px]">
     <div ref={hang} className="flex origin-top flex-col items-center [transform-style:preserve-3d]">
       <div className="h-24 w-3 bg-gradient-to-b from-blue-900 to-blue-500" />
@@ -53,9 +60,9 @@ export default function TeamBadge({ name, role, bio, image }: Props) {
         <div className={`relative h-full w-full transition-transform duration-700 [transform-style:preserve-3d] ${flipped ? '[transform:rotateY(180deg)]' : ''}`}>
           <div className="absolute inset-0 overflow-hidden rounded-3xl border border-blue-400/40 bg-slate-900 shadow-[0_20px_60px_#1e90ff33] [backface-visibility:hidden]">
             {image ? <>
-              <Image src={image} alt={name} fill sizes="270px" draggable={false} className="object-cover object-top" />
+              <Image src={image} alt={name} fill sizes="270px" draggable={false} unoptimized={unoptimized} className="object-cover object-top" />
               <div className="reveal absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100">
-                <Image src={image} alt="" fill sizes="270px" draggable={false} className="object-cover object-top [filter:grayscale(1)_sepia(1)_hue-rotate(170deg)_saturate(5)_contrast(1.3)]" />
+                <Image src={image} alt="" fill sizes="270px" draggable={false} unoptimized={unoptimized} className="object-cover object-top [filter:grayscale(1)_sepia(1)_hue-rotate(170deg)_saturate(5)_contrast(1.3)]" />
                 <div className="circuit absolute inset-0" />
               </div>
             </> : <div className="grid h-full place-items-center text-7xl font-black text-blue-500">{name.charAt(0)}</div>}

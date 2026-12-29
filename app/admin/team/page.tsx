@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Users, Plus, ShieldCheck, Mail, Activity, ShieldAlert, Edit2, X, Power, Trash2 } from 'lucide-react';
+import Image from 'next/image';
+import { Users, Plus, ShieldCheck, ShieldAlert, Mail, Edit2, X, Power, Trash2, Globe, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
 
@@ -11,17 +12,42 @@ interface TeamMember {
   email: string;
   role: string;
   isActive: boolean;
+  siteTitle?: string | null;
+  bio?: string | null;
+  profileImage?: string | null;
+  showOnSite?: boolean;
+  hasPhoto?: boolean;
+  photoUrl?: string | null;
 }
+
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+
+const emptyForm = {
+  id: '',
+  fullName: '',
+  email: '',
+  role: 'ENGINEER',
+  password: '',
+  siteTitle: '',
+  bio: '',
+  showOnSite: false,
+  photoDataUrl: null as string | null,
+  photoPreview: null as string | null,
+  removePhoto: false,
+};
 
 export default function TeamDirectory() {
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'CREATE' | 'EDIT'>('CREATE');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState({ id: '', fullName: '', email: '', role: 'ENGINEER', password: '' });
+  const [formData, setFormData] = useState(emptyForm);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const loadTeam = async () => {
     try {
@@ -35,20 +61,72 @@ export default function TeamDirectory() {
     }
   };
 
+  const loadCurrentUser = async () => {
+    try {
+      const data = await apiClient('/auth/me');
+      setCurrentUserId(data?.user?.id ?? data?.id ?? null);
+    } catch {
+      setCurrentUserId(null);
+    }
+  };
+
   useEffect(() => {
     loadTeam();
+    loadCurrentUser();
   }, []);
 
   const openProvisionModal = () => {
     setModalMode('CREATE');
-    setFormData({ id: '', fullName: '', email: '', role: 'ENGINEER', password: '' });
+    setFormData(emptyForm);
+    setPhotoError(null);
     setIsModalOpen(true);
   };
 
   const openEditModal = (member: TeamMember) => {
     setModalMode('EDIT');
-    setFormData({ id: member.id, fullName: member.fullName, email: member.email, role: member.role, password: '' });
+    setFormData({
+      ...emptyForm,
+      id: member.id,
+      fullName: member.fullName,
+      email: member.email,
+      role: member.role,
+      siteTitle: member.siteTitle || '',
+      bio: member.bio || '',
+      showOnSite: member.showOnSite === true,
+      photoPreview: member.photoUrl || member.profileImage || null,
+    });
+    setPhotoError(null);
     setIsModalOpen(true);
+  };
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      setPhotoError("Photo must be a JPEG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError("Photo is too large. Maximum size is 2 MB.");
+      return;
+    }
+
+    setPhotoError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setFormData(prev => ({ ...prev, photoDataUrl: reader.result as string, photoPreview: reader.result as string, removePhoto: false }));
+      }
+    };
+    reader.onerror = () => setPhotoError("Could not read the selected file. Please try again.");
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoError(null);
+    setFormData(prev => ({ ...prev, photoDataUrl: null, photoPreview: null, removePhoto: true }));
   };
 
   const handleModalSubmit = async (e: React.FormEvent) => {
@@ -56,6 +134,17 @@ export default function TeamDirectory() {
     setIsSubmitting(true);
 
     try {
+      const publicPayload: Record<string, unknown> = {
+        siteTitle: formData.siteTitle.trim(),
+        bio: formData.bio.trim(),
+        showOnSite: formData.showOnSite,
+      };
+      if (formData.photoDataUrl) {
+        publicPayload.photoDataUrl = formData.photoDataUrl;
+      } else if (modalMode === 'EDIT' && formData.removePhoto) {
+        publicPayload.removePhoto = true;
+      }
+
       if (modalMode === 'CREATE') {
         await apiClient('/team/provision', {
           method: 'POST',
@@ -63,14 +152,15 @@ export default function TeamDirectory() {
             fullName: formData.fullName.trim(),
             email: formData.email.trim(),
             password: formData.password,
-            role: formData.role
+            role: formData.role,
+            ...publicPayload,
           }
         });
         toast.success("User Provisioned", { description: `${formData.fullName} has been added.` });
       } else {
         await apiClient(`/team/${formData.id}`, {
           method: 'PATCH',
-          data: { fullName: formData.fullName.trim(), role: formData.role }
+          data: { fullName: formData.fullName.trim(), role: formData.role, ...publicPayload }
         });
         toast.success("Profile Updated", { description: `Changes saved for ${formData.fullName}.` });
       }
@@ -83,17 +173,19 @@ export default function TeamDirectory() {
     }
   };
 
-  const toggleUserAccess = async (userId: string, currentStatus: boolean, role: string) => {
-    if (role === 'EXECUTIVE_TECHNICAL_DIRECTOR') {
-      toast.error("Security Override", { description: "Cannot revoke Executive Director clearance." });
+  const isOwnAccount = (memberId: string) => !!currentUserId && memberId === currentUserId;
+
+  const toggleUserAccess = async (member: TeamMember) => {
+    if (isOwnAccount(member.id)) {
+      toast.error("Cannot Remove Own Account", { description: "You cannot remove your own account." });
       return;
     }
 
-    const nextStatus = !currentStatus;
-    setTeam(team.map(member => member.id === userId ? { ...member, isActive: nextStatus } : member));
+    const nextStatus = !member.isActive;
+    setTeam(team.map(item => item.id === member.id ? { ...item, isActive: nextStatus } : item));
 
     try {
-      await apiClient(`/team/${userId}`, {
+      await apiClient(`/team/${member.id}`, {
         method: 'PATCH',
         data: { isActive: nextStatus }
       });
@@ -109,8 +201,8 @@ export default function TeamDirectory() {
   };
 
   const deleteUser = async (member: TeamMember) => {
-    if (member.role === 'EXECUTIVE_TECHNICAL_DIRECTOR') {
-      toast.error("Security Override", { description: "Cannot delete Executive Director clearance." });
+    if (isOwnAccount(member.id)) {
+      toast.error("Cannot Remove Own Account", { description: "You cannot remove your own account." });
       return;
     }
     if (!window.confirm(`Delete ${member.fullName}? This cannot be undone.`)) return;
@@ -155,16 +247,22 @@ export default function TeamDirectory() {
             <div key={member.id} className={`bg-slate-900/40 border ${member.isActive ? 'border-slate-800/80 hover:border-slate-700' : 'border-rose-900/30 bg-rose-950/5'} rounded-2xl p-6 relative overflow-hidden group transition-colors`}>
               
               <div className="flex justify-between items-start mb-4">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-white border-2 ${member.isActive ? 'bg-slate-800 border-slate-700' : 'bg-rose-900/20 border-rose-800/50 text-rose-500'}`}>
-                  {member.fullName.charAt(0)}
-                </div>
+                {member.photoUrl ? (
+                  <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-slate-700 bg-slate-800 shrink-0">
+                    <Image src={member.photoUrl} alt={member.fullName} fill sizes="48px" className="object-cover object-top" unoptimized />
+                  </div>
+                ) : (
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-white border-2 ${member.isActive ? 'bg-slate-800 border-slate-700' : 'bg-rose-900/20 border-rose-800/50 text-rose-500'}`}>
+                    {member.fullName.charAt(0)}
+                  </div>
+                )}
                 
                 {/* Admin Actions */}
                 <div className="flex items-center gap-2">
                   <button onClick={() => openEditModal(member)} className="p-2 text-slate-500 hover:text-blue-400 bg-slate-950 rounded-lg border border-slate-800 transition-colors" title="Edit Profile">
                     <Edit2 size={14}/>
                   </button>
-                  <button onClick={() => toggleUserAccess(member.id, member.isActive, member.role)} className={`p-2 rounded-lg border transition-colors ${member.isActive ? 'text-slate-500 hover:text-rose-400 bg-slate-950 border-slate-800' : 'text-rose-500 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'}`} title={member.isActive ? "Revoke Access" : "Restore Access"}>
+                  <button onClick={() => toggleUserAccess(member)} className={`p-2 rounded-lg border transition-colors ${member.isActive ? 'text-slate-500 hover:text-rose-400 bg-slate-950 border-slate-800' : 'text-rose-500 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'}`} title={member.isActive ? "Revoke Access" : "Restore Access"}>
                     <Power size={14}/>
                   </button>
                   <button onClick={() => deleteUser(member)} className="p-2 text-slate-500 hover:text-rose-400 bg-slate-950 rounded-lg border border-slate-800 transition-colors" title="Delete User">
@@ -180,17 +278,25 @@ export default function TeamDirectory() {
                 <Mail size={12}/> {member.email}
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-800/50">
-                <span className="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[9px] font-bold uppercase tracking-widest text-blue-400 truncate max-w-[150px]">
-                  {member.role.replace(/_/g, ' ')}
-                </span>
+              <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-800/50">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                  <span className="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[9px] font-bold uppercase tracking-widest text-blue-400 truncate max-w-[150px]">
+                    {member.role.replace(/_/g, ' ')}
+                  </span>
+                  <span
+                    className={`px-2 py-1 rounded text-[9px] font-bold uppercase tracking-widest border ${member.showOnSite ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}
+                    title={member.showOnSite ? "Shown on the public About page" : "Hidden from the public About page"}
+                  >
+                    {member.showOnSite ? 'On site' : 'Hidden'}
+                  </span>
+                </div>
                 
                 {member.isActive ? (
-                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded">
+                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded shrink-0">
                     <ShieldCheck size={14}/> Active
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1 text-xs font-bold text-rose-500 bg-rose-500/10 px-2 py-1 rounded">
+                  <span className="flex items-center gap-1 text-xs font-bold text-rose-500 bg-rose-500/10 px-2 py-1 rounded shrink-0">
                     <ShieldAlert size={14}/> Revoked
                   </span>
                 )}
@@ -202,7 +308,7 @@ export default function TeamDirectory() {
         {/* --- PROVISION / EDIT MODAL --- */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95">
+            <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-lg font-bold text-white tracking-tight">
                   {modalMode === 'CREATE' ? 'Provision New User' : 'Edit Access Profile'}
@@ -240,6 +346,85 @@ export default function TeamDirectory() {
                     <input required type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" />
                   </div>
                 )}
+
+                {/* PUBLIC PROFILE */}
+                <div className="border-t border-slate-800 pt-4 space-y-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400">
+                    <Globe size={14} /> Public profile
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Photo</label>
+                    <div className="flex items-start gap-4">
+                      {formData.photoPreview ? (
+                        <img src={formData.photoPreview} alt="Public profile photo preview" className="w-16 h-16 rounded-full object-cover object-top border-2 border-slate-700 bg-slate-800 shrink-0" />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full border-2 border-slate-800 bg-slate-900 flex items-center justify-center text-slate-600 shrink-0">
+                          <Upload size={18} />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handlePhotoChange}
+                          className="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200 file:text-xs file:font-bold hover:file:bg-slate-700 cursor-pointer"
+                        />
+                        <p className="text-[11px] text-slate-500">JPEG, PNG or WebP. Maximum size 2 MB.</p>
+                        {formData.photoPreview && (
+                          <button
+                            type="button"
+                            onClick={handleRemovePhoto}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-md hover:bg-rose-500/20 transition-colors"
+                          >
+                            <Trash2 size={12} /> Remove photo
+                          </button>
+                        )}
+                        {photoError && (
+                          <p className="text-[11px] font-medium text-rose-400">{photoError}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Public title</label>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      placeholder="Founder & Technical Director"
+                      value={formData.siteTitle}
+                      onChange={e => setFormData({...formData, siteTitle: e.target.value})}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">Shown under the name on the About page, e.g. Founder &amp; Technical Director.</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Bio</label>
+                    <textarea
+                      rows={4}
+                      maxLength={4000}
+                      placeholder="Short public bio for the About page"
+                      value={formData.bio}
+                      onChange={e => setFormData({...formData, bio: e.target.value})}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none resize-y"
+                    />
+                  </div>
+
+                  <label className="flex items-start gap-3 bg-slate-900/60 border border-slate-800 rounded-md px-3 py-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.showOnSite}
+                      onChange={e => setFormData({...formData, showOnSite: e.target.checked})}
+                      className="mt-0.5 h-4 w-4 accent-blue-600 cursor-pointer"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-white">Show on the public About page</span>
+                      <span className="block text-[11px] text-slate-500">When off, this profile stays hidden on the website.</span>
+                    </span>
+                  </label>
+                </div>
                 
                 <div className="pt-4 flex gap-3">
                   <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium rounded-md transition-colors">Cancel</button>
