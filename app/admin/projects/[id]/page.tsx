@@ -29,30 +29,8 @@ export default function ProjectCommandCenter() {
           throw new Error("Project not found in database.");
         }
       } catch (error: any) {
-        // Safe Fallback for UI if DB is empty or connection fails
-        toast.error("Offline Mode", { description: "Loading mock project data for UI testing." });
-        setProject({
-          id: params.id,
-          title: 'BizFlow Ghana Super App',
-          client: { name: 'BizFlow Execs', contact: 'Mohammed Ali' },
-          status: 'DEVELOPMENT',
-          progress: 65,
-          deadline: '2026-08-15',
-          deploymentUrl: 'https://staging.bizflow.gh',
-          repositoryUrl: 'https://github.com/napstertec/bizflow-core',
-          budget: 'GHS 45,000',
-          team: [
-            { name: 'Sayibu (Napster)', role: 'Lead Architect', initials: 'S' },
-            { name: 'Husein', role: 'Full Stack', initials: 'H' }
-          ],
-          milestones: [
-            { title: 'System Architecture', status: 'COMPLETED', date: 'June 01' },
-            { title: 'Offline Inventory Engine', status: 'COMPLETED', date: 'June 10' },
-            { title: 'Mobile Money Integration', status: 'IN_PROGRESS', date: 'June 25' },
-            { title: 'Production Deployment', status: 'PENDING', date: 'Aug 15' }
-          ],
-          portalSync: true // Indicates if the Client Portal is receiving live updates
-        });
+        setProject(null);
+        toast.error("Could not load project", { description: error.message || "Project not found." });
       } finally {
         setIsLoading(false);
       }
@@ -76,7 +54,17 @@ export default function ProjectCommandCenter() {
     </div>
   );
 
-  if (!project) return null;
+  if (!project) return (
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 flex items-center justify-center">
+      <div className="text-center space-y-3">
+        <FolderGit2 size={48} className="mx-auto opacity-20" />
+        <p className="text-sm text-slate-400">Project could not be loaded.</p>
+        <button onClick={() => router.push('/admin/projects')} className="px-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-bold text-white hover:bg-slate-800">
+          Back to Projects
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
@@ -104,9 +92,9 @@ export default function ProjectCommandCenter() {
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
-                  <span className="flex items-center gap-1"><Users size={14}/> {project.client.name}</span>
-                  <span className="flex items-center gap-1 text-amber-400"><Clock size={14}/> Deadline: {project.deadline}</span>
-                  <span className="flex items-center gap-1"><Activity size={14}/> Budget: {project.budget}</span>
+                  <span className="flex items-center gap-1"><Users size={14}/> {project.lead?.companyName || project.client?.name || 'Internal Project'}</span>
+                  <span className="flex items-center gap-1 text-amber-400"><Clock size={14}/> Deadline: {project.deadline ? new Date(project.deadline).toLocaleDateString() : 'TBD'}</span>
+                  <span className="flex items-center gap-1"><Activity size={14}/> Budget: {project.budget || (Number(project.lead?.estimatedValue) ? `GHS ${Number(project.lead.estimatedValue).toLocaleString()}` : '—')}</span>
                 </div>
               </div>
             </div>
@@ -172,7 +160,10 @@ export default function ProjectCommandCenter() {
                     <button className="text-xs text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1"><Plus size={14}/> Add Milestone</button>
                   </div>
                   <div className="space-y-3">
-                    {project.milestones.map((m: any, i: number) => (
+                    {(project.milestones || []).length === 0 && (
+                      <p className="text-xs text-slate-500">No milestones recorded yet.</p>
+                    )}
+                    {(project.milestones || []).map((m: any, i: number) => (
                       <div key={i} className="flex items-center justify-between p-4 bg-slate-950 border border-slate-800/60 rounded-xl hover:border-slate-700 transition-colors">
                         <div className="flex items-center gap-4">
                           <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 ${m.status === 'COMPLETED' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-500' : m.status === 'IN_PROGRESS' ? 'bg-blue-500/20 border-blue-500/50 text-blue-500' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
@@ -180,7 +171,7 @@ export default function ProjectCommandCenter() {
                           </div>
                           <div>
                             <p className="text-sm font-bold text-slate-200">{m.title}</p>
-                            <p className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5"><Calendar size={10}/> Target: {m.date}</p>
+                            <p className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5"><Calendar size={10}/> Target: {m.date || (m.dueDate ? new Date(m.dueDate).toLocaleDateString() : 'TBD')}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
@@ -200,9 +191,9 @@ export default function ProjectCommandCenter() {
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
                   <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2"><Users size={16} className="text-blue-500"/> Deployed Squad</h3>
                   <div className="flex -space-x-2 mb-4">
-                    {project.team.map((t: any, i: number) => (
-                      <div key={i} className="w-10 h-10 rounded-full bg-slate-800 border-2 border-slate-900 flex items-center justify-center text-sm font-bold text-white relative z-10 hover:z-20 transition-all cursor-help" title={`${t.name} - ${t.role}`}>
-                        {t.initials}
+                    {(project.team || []).map((t: any, i: number) => (
+                      <div key={t.id || i} className="w-10 h-10 rounded-full bg-slate-800 border-2 border-slate-900 flex items-center justify-center text-sm font-bold text-white relative z-10 hover:z-20 transition-all cursor-help" title={`${t.fullName || t.name || 'Member'} - ${String(t.role || '').replace(/_/g, ' ')}`}>
+                        {t.initials || String(t.fullName || t.name || '?').charAt(0).toUpperCase()}
                       </div>
                     ))}
                     <button className="w-10 h-10 rounded-full bg-slate-900 border-2 border-slate-800 flex items-center justify-center text-slate-400 hover:text-white hover:border-slate-600 transition-all z-0">
