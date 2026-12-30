@@ -139,14 +139,14 @@ function AdminMeetingsContent() {
   const isContentLoading = isLoadingProjects || (!!selectedProjectId && isLoadingMeetings);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-screen-2xl mx-auto w-full relative z-10 space-y-6">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <CalendarClock className="text-blue-500" size={28} />
               Meeting Requests
             </h1>
@@ -204,9 +204,9 @@ function AdminMeetingsContent() {
           </div>
         ) : !projectsError && selectedProject ? (
           <>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-white">{selectedProject.title}</h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-white break-words">{selectedProject.title}</h2>
                 <p className="text-xs text-slate-400 mt-1">
                   {selectedProject.lead?.companyName || 'Client project'}
                 </p>
@@ -274,7 +274,7 @@ function AdminMeetingsContent() {
                       </div>
 
                       {meeting.notes && (
-                        <p className="mt-4 text-sm text-slate-300 bg-slate-950/60 border border-slate-800/60 rounded-xl px-4 py-3 whitespace-pre-wrap">
+                        <p className="mt-4 text-sm text-slate-300 bg-slate-950/60 border border-slate-800/60 rounded-xl px-4 py-3 whitespace-pre-wrap break-words">
                           {meeting.notes}
                         </p>
                       )}
