@@ -24,6 +24,8 @@ export const ADMIN_PROJECTS = '/admin/projects';
 export const ADMIN_PORTFOLIO = '/admin/portfolio';
 export const ADMIN_DEPLOYMENTS = '/admin/deployments';
 export const ADMIN_SUPPORT = '/admin/support';
+export const ADMIN_MESSAGES = '/admin/messages';
+export const ADMIN_MEETINGS = '/admin/meetings';
 export const ADMIN_TEAM = '/admin/team';
 export const ADMIN_AUDIT = '/admin/audit';
 export const ADMIN_SECURITY = '/admin/security';
@@ -41,6 +43,8 @@ export const ALL_ADMIN_PATHS: readonly string[] = [
   ADMIN_PORTFOLIO,
   ADMIN_DEPLOYMENTS,
   ADMIN_SUPPORT,
+  ADMIN_MESSAGES,
+  ADMIN_MEETINGS,
   ADMIN_TEAM,
   ADMIN_AUDIT,
   ADMIN_SECURITY,
@@ -56,6 +60,8 @@ export const ROLE_ADMIN_PATHS: Record<SystemRole, readonly string[]> = {
     ADMIN_PROJECTS,
     ADMIN_CLIENTS,
     ADMIN_SUPPORT,
+    ADMIN_MESSAGES,
+    ADMIN_MEETINGS,
   ],
   FOUNDER_CFO: [
     ADMIN_DASHBOARD,
@@ -70,6 +76,8 @@ export const ROLE_ADMIN_PATHS: Record<SystemRole, readonly string[]> = {
     ADMIN_CLIENTS,
     ADMIN_CONTRACTS,
     ADMIN_SUPPORT,
+    ADMIN_MESSAGES,
+    ADMIN_MEETINGS,
   ],
   EXECUTIVE_TECHNICAL_DIRECTOR: ALL_ADMIN_PATHS,
   BUSINESS_DEVELOPMENT: [
@@ -81,7 +89,7 @@ export const ROLE_ADMIN_PATHS: Record<SystemRole, readonly string[]> = {
     ADMIN_SUPPORT,
   ],
   MARKETING: [ADMIN_DASHBOARD, ADMIN_ANALYTICS],
-  ENGINEER: [ADMIN_DASHBOARD, ADMIN_PROJECTS, ADMIN_SUPPORT],
+  ENGINEER: [ADMIN_DASHBOARD, ADMIN_PROJECTS, ADMIN_SUPPORT, ADMIN_MESSAGES, ADMIN_MEETINGS],
   CLIENT: [],
 };
 
