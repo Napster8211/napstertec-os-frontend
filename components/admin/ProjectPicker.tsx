@@ -21,7 +21,7 @@ export default function ProjectPicker({
   const isEmpty = projects.length === 0;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full items-center gap-2 sm:w-auto">
       <FolderGit2 size={16} className="text-slate-500 shrink-0" />
       <label htmlFor="project-picker" className="sr-only">
         Select client project
@@ -31,7 +31,7 @@ export default function ProjectPicker({
         value={selectedProjectId || ''}
         onChange={e => onSelect(e.target.value)}
         disabled={isLoading || disabled || isEmpty}
-        className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none min-w-56 max-w-80 disabled:opacity-60 cursor-pointer"
+        className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none disabled:opacity-60 cursor-pointer sm:w-auto sm:min-w-56 sm:max-w-80"
       >
         {isLoading && projects.length === 0 && <option value="">Loading projects...</option>}
         {!isLoading && isEmpty && <option value="">No projects available</option>}

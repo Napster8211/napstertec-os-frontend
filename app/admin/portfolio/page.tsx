@@ -28,18 +28,18 @@ export default function PortfolioAdmin() {
     try { await apiClient(`/portfolio/${id}`, { method: 'DELETE' }); await load(); } catch { setNote('Could not delete.'); }
   };
 
-  return <div className="max-w-3xl p-8">
-    <h1 className="mb-6 text-3xl font-bold text-white">Public portfolio</h1>
+  return <div className="max-w-3xl p-4 sm:p-6 lg:p-8">
+    <h1 className="mb-6 text-2xl sm:text-3xl font-bold text-white">Public portfolio</h1>
     <form onSubmit={save} className="space-y-3">
       {fields.map(([key, label]) => <label key={key} className="block text-sm text-slate-400">{label}<input required={key === 'title'} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} className={input} /></label>)}
       <label className="block text-sm text-slate-400">Summary<textarea required rows={3} value={form.summary} onChange={e => setForm({ ...form, summary: e.target.value })} className={input} /></label>
       <label className="flex gap-2 text-slate-300"><input type="checkbox" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })} />Show on the public site</label>
-      <button className="rounded-lg bg-blue-600 px-6 py-3 font-bold text-white">{form.id ? 'Save changes' : 'Add project'}</button>
+      <button className="w-full sm:w-auto rounded-lg bg-blue-600 px-6 py-3 font-bold text-white">{form.id ? 'Save changes' : 'Add project'}</button>
       <p role="status" className="text-sm text-cyan-300">{note}</p>
     </form>
-    <ul className="mt-8 space-y-2">{items.map(p => <li key={p.id} className="flex justify-between gap-4 rounded-lg border border-slate-800 p-4">
-      <span className="text-white">{p.title} <span className="text-slate-500">{p.published ? 'Published' : 'Draft'}</span></span>
-      <span className="flex gap-4 text-sm">
+    <ul className="mt-8 space-y-2">{items.map(p => <li key={p.id} className="flex flex-col sm:flex-row sm:justify-between gap-3 rounded-lg border border-slate-800 p-4">
+      <span className="text-white break-words">{p.title} <span className="text-slate-500">{p.published ? 'Published' : 'Draft'}</span></span>
+      <span className="flex shrink-0 gap-4 text-sm">
         <button className="text-blue-400" onClick={() => setForm({ ...empty, id: p.id, title: p.title, summary: p.summary, published: p.published, metric: p.metric ?? '', tech: p.techStack.join(', '), imageUrl: p.imageUrl ?? '', liveUrl: p.liveUrl ?? '' })}>Edit</button>
         <button className="text-red-400" onClick={() => remove(p.id)}>Delete</button>
       </span>
