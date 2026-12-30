@@ -16,29 +16,30 @@ export default function ContractsModule() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative">
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Briefcase className="text-blue-500" size={28} /> Legal & Contracts
             </h1>
             <p className="text-slate-400 mt-2 text-sm">Generate, track, and archive client agreements.</p>
           </div>
-          <div className="flex gap-3">
-             <div className="relative">
+          <div className="flex flex-col sm:flex-row gap-3">
+             <div className="relative w-full sm:w-auto">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input type="text" placeholder="Search contracts..." className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none w-64" />
+              <input type="text" placeholder="Search contracts..." className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none w-full sm:w-64" />
             </div>
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+            <button className="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)]">
               <Plus size={18} /> New Contract
             </button>
           </div>
         </div>
 
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-hidden backdrop-blur-sm">
-          <table className="w-full text-left text-sm text-slate-400">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm text-slate-400">
             <thead className="bg-slate-950/50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-800/80">
               <tr>
                 <th className="px-6 py-4">Contract ID & Type</th>
@@ -74,6 +75,7 @@ export default function ContractsModule() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
       </div>
