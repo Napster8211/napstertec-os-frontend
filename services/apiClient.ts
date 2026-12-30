@@ -1,6 +1,6 @@
 // frontend/services/apiClient.ts
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://napstertec-os-backend.onrender.com/api';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://napstertec-os-backend.onrender.com/api';
 
 interface FetchOptions extends RequestInit {
   data?: any;

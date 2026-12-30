@@ -20,6 +20,7 @@ export interface User {
   email: string;
   fullName: string;
   role: SystemRole;
+  permissions?: string[];
   isActive?: boolean; // Added for Admin team management
 }
 

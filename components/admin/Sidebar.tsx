@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
-  LayoutDashboard, Activity, Target, Users, Briefcase, 
-  FileText, CreditCard, FolderGit2, Rocket, LifeBuoy, 
+  LayoutDashboard, Activity, Users, Briefcase, 
+  FileText, CreditCard, FolderGit2, LifeBuoy, 
   ShieldAlert, Settings, Network, ShieldCheck,
   MessageSquare, CalendarClock
 } from 'lucide-react';
@@ -29,7 +29,6 @@ export default function AdminSidebar({ user, onNavigate }: SidebarProps) {
       items: [
         { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard' },
         { name: 'Analytics', icon: Activity, path: '/admin/analytics' },
-        { name: 'Operations Center', icon: Target, path: '/admin/operations' },
       ]
     },
     {
@@ -46,7 +45,6 @@ export default function AdminSidebar({ user, onNavigate }: SidebarProps) {
       items: [
         { name: 'Projects', icon: FolderGit2, path: '/admin/projects' },
         { name: 'Portfolio', icon: Briefcase, path: '/admin/portfolio' },
-        { name: 'Deployments', icon: Rocket, path: '/admin/deployments' },
         { name: 'Support Center', icon: LifeBuoy, path: '/admin/support' },
         { name: 'Client Messages', icon: MessageSquare, path: '/admin/messages' },
         { name: 'Meeting Requests', icon: CalendarClock, path: '/admin/meetings' },
