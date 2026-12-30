@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Activity, Target, Users, Briefcase, 
   FileText, CreditCard, FolderGit2, Rocket, LifeBuoy, 
-  ShieldAlert, Settings, Network, ShieldCheck
+  ShieldAlert, Settings, Network, ShieldCheck,
+  MessageSquare, CalendarClock
 } from 'lucide-react';
 import { User } from '../../types';
 import { getRoleLabel, isAdminPathAllowed } from '../../lib/roles';
@@ -46,6 +47,8 @@ export default function AdminSidebar({ user }: SidebarProps) {
         { name: 'Portfolio', icon: Briefcase, path: '/admin/portfolio' },
         { name: 'Deployments', icon: Rocket, path: '/admin/deployments' },
         { name: 'Support Center', icon: LifeBuoy, path: '/admin/support' },
+        { name: 'Client Messages', icon: MessageSquare, path: '/admin/messages' },
+        { name: 'Meeting Requests', icon: CalendarClock, path: '/admin/meetings' },
       ]
     },
     {
