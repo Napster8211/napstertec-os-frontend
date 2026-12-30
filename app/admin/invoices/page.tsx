@@ -4,10 +4,10 @@ import { CreditCard } from 'lucide-react';
 
 export default function InvoicesModule() {
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 p-6 lg:p-8">
+    <div className="min-h-screen bg-[#020617] text-slate-100 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="border-b border-slate-800/60 pb-6">
-          <h1 className="text-3xl font-bold text-white flex items-center gap-3">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white flex flex-wrap items-center gap-3">
             <CreditCard className="text-emerald-500" size={28} />
             Financial Center
           </h1>

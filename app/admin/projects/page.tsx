@@ -125,11 +125,11 @@ export default function ProjectMatrix() {
   );
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 relative">
+    <div className="space-y-8 animate-in fade-in duration-500 relative p-4 sm:p-6 lg:p-8">
       
-      <div className="flex justify-between items-end pb-6 border-b border-slate-800/60">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-6 border-b border-slate-800/60">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
             <LayoutGrid className="text-blue-500" size={32} />
             Execution Matrix
           </h1>
@@ -139,7 +139,7 @@ export default function ProjectMatrix() {
         </div>
         <button 
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)]"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)] w-full sm:w-auto"
         >
           <Plus size={16} />
           Initialize Project
@@ -158,13 +158,13 @@ export default function ProjectMatrix() {
               <div>
                 {/* UPGRADED: Clickable Title Routes to Command Center */}
                 <Link href={`/admin/projects/${project.id}`}>
-                  <h3 className="text-lg font-bold text-white tracking-tight hover:text-blue-400 transition-colors cursor-pointer">
+                  <h3 className="text-lg font-bold text-white tracking-tight hover:text-blue-400 transition-colors cursor-pointer break-words">
                     {project.title}
                   </h3>
                 </Link>
                 {project.lead && (
-                  <span className="flex items-center gap-1.5 text-xs text-blue-400 mt-1 font-medium">
-                    <Building2 size={12} /> {project.lead.companyName}
+                  <span className="flex items-center gap-1.5 text-xs text-blue-400 mt-1 font-medium break-words">
+                    <Building2 size={12} className="shrink-0" /> {project.lead.companyName}
                   </span>
                 )}
               </div>
@@ -244,7 +244,7 @@ export default function ProjectMatrix() {
                 <input required type="text" value={newProject.title} onChange={e => setNewProject({...newProject, title: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500" />
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">Link to Client Lead (Optional)</label>
                   <select value={newProject.leadId} onChange={e => setNewProject({...newProject, leadId: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500">
@@ -274,8 +274,8 @@ export default function ProjectMatrix() {
                           else setNewProject({...newProject, teamIds: newProject.teamIds.filter(id => id !== member.id)});
                         }}
                       />
-                      <span className="font-medium">{member.fullName}</span>
-                      <span className="text-xs text-slate-500 ml-auto">{member.role.replace(/_/g, ' ')}</span>
+                      <span className="font-medium break-words">{member.fullName}</span>
+                      <span className="text-xs text-slate-500 ml-auto text-right break-words">{member.role.replace(/_/g, ' ')}</span>
                     </label>
                   ))}
                 </div>

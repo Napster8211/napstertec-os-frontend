@@ -223,20 +223,20 @@ export default function TeamDirectory() {
   );
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative">
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Users className="text-blue-500" size={28} /> Squad & Access Control
             </h1>
             <p className="text-slate-400 mt-2 text-sm">Manage internal personnel and Role-Based Access Controls.</p>
           </div>
           <button 
             onClick={openProvisionModal}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-colors"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-colors w-full sm:w-auto"
           >
             <Plus size={18} /> Provision User
           </button>
@@ -272,11 +272,11 @@ export default function TeamDirectory() {
                 </div>
               </div>
               
-              <h3 className={`text-lg font-bold mb-1 ${member.isActive ? 'text-white' : 'text-slate-400 line-through decoration-rose-500/50'}`}>
+              <h3 className={`text-lg font-bold mb-1 break-words ${member.isActive ? 'text-white' : 'text-slate-400 line-through decoration-rose-500/50'}`}>
                 {member.fullName}
               </h3>
-              <div className="flex items-center gap-2 text-xs text-slate-400 mb-4">
-                <Mail size={12}/> {member.email}
+              <div className="flex items-center gap-2 text-xs text-slate-400 mb-4 min-w-0">
+                <Mail size={12} className="shrink-0"/> <span className="break-all">{member.email}</span>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-800/50">
@@ -309,7 +309,7 @@ export default function TeamDirectory() {
         {/* --- PROVISION / EDIT MODAL --- */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
+            <div className="bg-[#020617] border border-slate-800 p-4 sm:p-6 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-lg font-bold text-white tracking-tight">
                   {modalMode === 'CREATE' ? 'Provision New User' : 'Edit Access Profile'}

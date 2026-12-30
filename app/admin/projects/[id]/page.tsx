@@ -67,21 +67,21 @@ export default function ProjectCommandCenter() {
   );
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[800px] h-[400px] bg-blue-600/5 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto space-y-6 relative z-10">
         
         {/* COMMAND HEADER */}
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm">
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 sm:p-6 backdrop-blur-sm">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-4 min-w-0">
               <div className="w-14 h-14 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center shrink-0 shadow-inner">
                 <FolderGit2 className="text-blue-500" size={28} />
               </div>
-              <div>
-                <div className="flex items-center gap-3 mb-1">
-                  <h1 className="text-2xl font-bold text-white tracking-tight">{project.title}</h1>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1">
+                  <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight break-words">{project.title}</h1>
                   <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${getStatusColor(project.status)}`}>
                     {project.status}
                   </span>
@@ -91,7 +91,7 @@ export default function ProjectCommandCenter() {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-400">
                   <span className="flex items-center gap-1"><Users size={14}/> {project.lead?.companyName || project.client?.name || 'Internal Project'}</span>
                   <span className="flex items-center gap-1 text-amber-400"><Clock size={14}/> Deadline: {project.deadline ? new Date(project.deadline).toLocaleDateString() : 'TBD'}</span>
                   <span className="flex items-center gap-1"><Activity size={14}/> Budget: {project.budget || (Number(project.lead?.estimatedValue) ? `GHS ${Number(project.lead.estimatedValue).toLocaleString()}` : '—')}</span>
@@ -155,7 +155,7 @@ export default function ProjectCommandCenter() {
               {/* Left Column: Immediate Action */}
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
-                  <div className="flex justify-between items-center mb-6">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
                     <h3 className="text-lg font-bold text-white flex items-center gap-2"><CheckCircle2 size={18} className="text-emerald-500"/> Current Sprint Milestones</h3>
                     <button className="text-xs text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1"><Plus size={14}/> Add Milestone</button>
                   </div>
@@ -164,17 +164,17 @@ export default function ProjectCommandCenter() {
                       <p className="text-xs text-slate-500">No milestones recorded yet.</p>
                     )}
                     {(project.milestones || []).map((m: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between p-4 bg-slate-950 border border-slate-800/60 rounded-xl hover:border-slate-700 transition-colors">
-                        <div className="flex items-center gap-4">
+                      <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-950 border border-slate-800/60 rounded-xl hover:border-slate-700 transition-colors">
+                        <div className="flex items-center gap-4 min-w-0">
                           <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 ${m.status === 'COMPLETED' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-500' : m.status === 'IN_PROGRESS' ? 'bg-blue-500/20 border-blue-500/50 text-blue-500' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
                             {m.status === 'COMPLETED' ? <CheckCircle2 size={14}/> : m.status === 'IN_PROGRESS' ? <Activity size={14}/> : <Clock size={14}/>}
                           </div>
-                          <div>
-                            <p className="text-sm font-bold text-slate-200">{m.title}</p>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-200 break-words">{m.title}</p>
                             <p className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5"><Calendar size={10}/> Target: {m.date || (m.dueDate ? new Date(m.dueDate).toLocaleDateString() : 'TBD')}</p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 shrink-0 self-start sm:self-auto">
                           <span className={`px-2.5 py-1 rounded text-[9px] font-bold uppercase tracking-wider border ${getStatusColor(m.status)}`}>{m.status.replace('_', ' ')}</span>
                           <button className="text-slate-500 hover:text-white"><MoreVertical size={14}/></button>
                         </div>
@@ -224,12 +224,12 @@ export default function ProjectCommandCenter() {
           {/* TAB: CLIENT PORTAL SYNC CONTROLS */}
           {activeTab === 'SYNC' && (
             <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 sm:p-8 animate-in fade-in duration-300 max-w-4xl mx-auto">
-              <div className="flex items-center gap-4 border-b border-slate-800 pb-6 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
+              <div className="flex flex-wrap items-center gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
                   <Eye size={24} />
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white tracking-tight">Client Portal Telemetry</h3>
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold text-white tracking-tight break-words">Client Portal Telemetry</h3>
                   <p className="text-sm text-slate-400">Control exactly what the client sees in their secure workspace.</p>
                 </div>
               </div>
@@ -241,14 +241,14 @@ export default function ProjectCommandCenter() {
                   { title: 'Staging Environment Link', desc: 'Client can click to view the live staging build.', active: false },
                   { title: 'Internal Squad Chat', desc: 'Client can view internal developer notes (HIGHLY RESTRICTED).', active: false, warning: true },
                 ].map((setting, i) => (
-                  <div key={i} className="flex items-center justify-between p-4 bg-slate-950 border border-slate-800 rounded-xl">
-                    <div className="pr-4">
+                  <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-950 border border-slate-800 rounded-xl">
+                    <div className="min-w-0 sm:pr-4">
                       <h4 className={`text-sm font-bold flex items-center gap-2 ${setting.warning ? 'text-rose-400' : 'text-slate-200'}`}>
                         {setting.warning && <ShieldAlert size={14}/>} {setting.title}
                       </h4>
                       <p className="text-xs text-slate-500 mt-1">{setting.desc}</p>
                     </div>
-                    <button className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${setting.active ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+                    <button className={`w-12 h-6 rounded-full transition-colors relative shrink-0 self-start sm:self-auto ${setting.active ? 'bg-emerald-500' : 'bg-slate-700'}`}>
                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${setting.active ? 'left-7' : 'left-1'}`}></div>
                     </button>
                   </div>

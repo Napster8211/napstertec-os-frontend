@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { Menu, X } from 'lucide-react';
 import Sidebar from '../../components/admin/Sidebar';
 import { User } from '../../types';
 import { authService } from '../../services/authService';
@@ -11,6 +12,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [user, setUser] = useState<User | null>(null);
   const [menu, setMenu] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setMenu(false);
+  }, [pathname]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,10 +56,38 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 flex">
-      {user && <button onClick={() => setMenu(!menu)} className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-5 py-3 font-bold text-white md:hidden">{menu ? 'Close' : 'Menu'}</button>}
-      <div onClick={() => setMenu(false)} className={`${menu ? 'fixed inset-y-0 left-0 z-40 block' : 'hidden'} md:static md:block`}><Sidebar user={user} /></div>
+      {user && (
+        <button
+          type="button"
+          onClick={() => setMenu(!menu)}
+          aria-expanded={menu}
+          aria-controls="admin-sidebar"
+          aria-label={menu ? 'Close menu' : 'Open menu'}
+          className="fixed left-3 top-3 z-[60] flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/95 px-3 py-2 text-sm font-bold text-white shadow-lg backdrop-blur md:hidden"
+        >
+          {menu ? <X size={18} /> : <Menu size={18} />}
+          <span>{menu ? 'Close' : 'Menu'}</span>
+        </button>
+      )}
 
-      <main className="flex-1 min-w-0 flex flex-col min-h-screen relative overflow-hidden">
+      {user && menu && (
+        <div
+          onClick={() => setMenu(false)}
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+        />
+      )}
+
+      <div
+        id="admin-sidebar"
+        className={`fixed inset-y-0 left-0 z-50 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
+          menu ? 'translate-x-0 visible' : '-translate-x-full invisible pointer-events-none md:visible md:pointer-events-auto'
+        }`}
+      >
+        <Sidebar user={user} onNavigate={() => setMenu(false)} />
+      </div>
+
+      <main className="flex-1 min-w-0 flex flex-col min-h-screen relative overflow-hidden pt-16 md:pt-0">
         {canRenderChildren ? children : null}
       </main>
     </div>

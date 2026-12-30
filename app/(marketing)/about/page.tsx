@@ -46,14 +46,14 @@ export default async function AboutPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 pt-24 pb-24 px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-slate-950 px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-24 relative overflow-hidden">
       <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto relative z-10">
         
         <div className="mb-24 mt-12 md:mt-20">
-          <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-8 tracking-tight">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white mb-8 tracking-tight">
             Built for <span className="text-blue-500 shadow-blue-500/50">Scale.</span>
           </h1>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
@@ -67,7 +67,7 @@ export default async function AboutPage() {
         </div>
 
         <div className="mb-24">
-          <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Our Engineering Philosophy</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-4 sm:pl-6 break-words">Our Engineering Philosophy</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {values.map((value, idx) => (
               <div key={idx} className="bg-slate-900/40 border border-slate-800 p-8 rounded-2xl hover:border-blue-500/30 transition-all">
@@ -79,7 +79,7 @@ export default async function AboutPage() {
         </div>
 
         <div className="mb-24">
-          <h2 className="text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-6">Core Leadership</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-4 sm:pl-6 break-words">Core Leadership</h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
             {displayTeam.map((member: any) => (
               <TeamBadge key={member.id} name={member.name || member.fullName} role={member.siteTitle || getRoleLabel(member.role)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
@@ -87,8 +87,8 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        <div className="text-center bg-gradient-to-b from-slate-900/80 to-slate-950 border border-slate-800 p-12 rounded-3xl">
-          <h2 className="text-3xl font-bold text-white mb-4">Ready to upgrade your infrastructure?</h2>
+        <div className="text-center bg-gradient-to-b from-slate-900/80 to-slate-950 border border-slate-800 p-6 sm:p-12 rounded-3xl">
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">Ready to upgrade your infrastructure?</h2>
           <p className="text-slate-400 mb-8 max-w-2xl mx-auto">
             Stop letting outdated technology hold your business back. Let the NapsterTec engineering team build a system that scales with you.
           </p>

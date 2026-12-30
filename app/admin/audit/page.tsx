@@ -32,12 +32,12 @@ export default function AuditPage() {
   useEffect(() => { loadLogs(); }, []);
 
   return (
-    <div className="min-h-screen bg-[#020617] p-6 text-slate-100 lg:p-8">
+    <div className="min-h-screen bg-[#020617] p-4 text-slate-100 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-screen-2xl space-y-8">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-400"><ShieldCheck size={14} /> Security system</p>
-            <h1 className="flex items-center gap-3 text-3xl font-bold text-white"><FileText className="text-blue-500" size={28} /> Audit Logs</h1>
+            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-white sm:text-3xl"><FileText className="text-blue-500" size={28} /> Audit Logs</h1>
             <p className="mt-2 text-sm text-slate-400">Review sensitive actions and unauthorized access attempts across NapsterTec OS.</p>
           </div>
           <button onClick={loadLogs} className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm font-bold text-slate-200 hover:border-blue-500 hover:text-white"><RefreshCw size={15} /> Refresh</button>

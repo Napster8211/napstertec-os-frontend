@@ -71,10 +71,10 @@ export default function AdminGateway() {
   if (isChecking) return <div className="min-h-screen bg-[#020617]" />;
 
   return (
-    <main className="min-h-screen bg-[#020617] flex flex-col justify-center items-center px-6 relative z-50">
+    <main className="min-h-screen bg-[#020617] flex flex-col justify-center items-center px-4 sm:px-6 relative z-50 overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-blue-600/10 blur-[100px] rounded-full pointer-events-none" />
       
-      <div className="bg-slate-900 border border-slate-800 p-10 rounded-2xl shadow-2xl z-10 w-full max-w-md">
+      <div className="bg-slate-900 border border-slate-800 p-6 sm:p-10 rounded-2xl shadow-2xl z-10 w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-12 h-12 rounded bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mx-auto mb-4">
             <span className="text-blue-500 font-bold tracking-tighter text-xl">NT</span>

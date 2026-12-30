@@ -10,13 +10,13 @@ export default async function HomePage() {
   const items = await getPortfolio();
   return <>
     <Hero hasWork={items.length > 0} />
-    <section className="mx-auto max-w-6xl px-6 py-24">
-      <h2 className="mb-10 text-4xl font-extrabold text-white md:text-5xl">What we build</h2>
+    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <h2 className="mb-10 text-3xl font-extrabold text-white sm:text-4xl md:text-5xl">What we build</h2>
       <Services />
     </section>
     <Portfolio items={items} />
-    <section className="mx-6 my-24 rounded-3xl bg-[linear-gradient(135deg,#0b2a55,#020617)] px-6 py-20 text-center">
-      <h2 className="text-3xl font-extrabold text-white md:text-5xl">Have a system in mind?</h2>
+    <section className="mx-4 my-16 rounded-3xl bg-[linear-gradient(135deg,#0b2a55,#020617)] px-4 py-12 text-center sm:mx-6 sm:my-24 sm:px-6 sm:py-20">
+      <h2 className="text-2xl font-extrabold text-white sm:text-3xl md:text-5xl">Have a system in mind?</h2>
       <Link href="/contact" className="mt-8 inline-block rounded-full bg-blue-600 px-8 py-4 font-bold text-white hover:bg-blue-500">Start a project</Link>
     </section>
   </>;

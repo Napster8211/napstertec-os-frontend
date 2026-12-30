@@ -123,14 +123,14 @@ function AdminMessagesContent() {
   const isThreadLoading = isLoadingProjects || (!!selectedProjectId && isLoadingMessages);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden flex flex-col">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden flex flex-col">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-screen-2xl mx-auto w-full relative z-10 flex flex-col flex-1 min-h-0">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0 border-b border-slate-800/60 pb-6 mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <MessageSquare className="text-blue-500" size={28} />
               Client Messages
             </h1>
@@ -179,22 +179,22 @@ function AdminMessagesContent() {
             </p>
           </div>
         ) : !projectsError && selectedProject ? (
-          <div className="flex-1 flex flex-col bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-sm min-h-[420px] max-h-[calc(100vh-13rem)]">
+          <div className="flex-1 flex flex-col bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-sm min-h-[420px] lg:max-h-[calc(100vh-13rem)]">
             {/* Thread Header */}
-            <div className="p-5 border-b border-slate-800 bg-slate-950/80 flex justify-between items-center shrink-0">
-              <div>
-                <h2 className="text-lg font-bold text-white">{selectedProject.title}</h2>
-                <p className="text-xs text-slate-400 mt-1">
+            <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/80 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-white break-words">{selectedProject.title}</h2>
+                <p className="text-xs text-slate-400 mt-1 break-words">
                   {selectedProject.lead?.companyName || 'Client project'} • Shared conversation thread
                 </p>
               </div>
-              <span className="text-xs font-bold text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+              <span className="text-xs font-bold text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 self-start sm:self-auto shrink-0">
                 {messages.length} {messages.length === 1 ? 'message' : 'messages'}
               </span>
             </div>
 
             {/* Chat Feed */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
               {isThreadLoading ? (
                 <div className="flex h-full min-h-[220px] items-center justify-center">
                   <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
@@ -229,30 +229,30 @@ function AdminMessagesContent() {
                   return (
                     <div key={msg.id} className={`flex ${isClient ? 'justify-start' : 'justify-end'}`}>
                       {isClient ? (
-                        <div className="flex gap-3 max-w-[80%]">
+                        <div className="flex gap-3 max-w-[88%] sm:max-w-[80%]">
                           <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center font-bold text-white text-xs shrink-0">
                             {senderName.charAt(0).toUpperCase()}
                           </div>
-                          <div className="space-y-1">
+                          <div className="space-y-1 min-w-0">
                             <div className="flex items-baseline gap-2 flex-wrap">
                               <span className="font-bold text-sm text-slate-200">{senderName}</span>
                               <span className="text-[10px] text-blue-400 uppercase">{roleLabel}</span>
                               <span className="text-[10px] text-slate-500">{time}</span>
                             </div>
-                            <div className="bg-slate-800/50 border border-slate-700/50 p-3.5 rounded-2xl rounded-tl-none text-sm text-slate-200 whitespace-pre-wrap">
+                            <div className="bg-slate-800/50 border border-slate-700/50 p-3.5 rounded-2xl rounded-tl-none text-sm text-slate-200 whitespace-pre-wrap break-words">
                               {msg.content}
                             </div>
                           </div>
                         </div>
                       ) : (
-                        <div className="flex gap-3 max-w-[80%] flex-row-reverse">
-                          <div className="space-y-1 flex flex-col items-end">
+                        <div className="flex gap-3 max-w-[88%] sm:max-w-[80%] flex-row-reverse">
+                          <div className="space-y-1 flex flex-col items-end min-w-0">
                             <div className="flex items-baseline gap-2 flex-row-reverse flex-wrap">
                               <span className="font-bold text-sm text-white">{senderName}</span>
                               <span className="text-[10px] text-blue-400 uppercase">{roleLabel}</span>
                               <span className="text-[10px] text-slate-500">{time}</span>
                             </div>
-                            <div className="bg-blue-600 border border-blue-500 p-3.5 rounded-2xl rounded-tr-none text-sm text-white shadow-lg whitespace-pre-wrap">
+                            <div className="bg-blue-600 border border-blue-500 p-3.5 rounded-2xl rounded-tr-none text-sm text-white shadow-lg whitespace-pre-wrap break-words">
                               {msg.content}
                             </div>
                           </div>
@@ -286,7 +286,7 @@ function AdminMessagesContent() {
                   maxLength={MAX_MESSAGE_LENGTH}
                   placeholder="Type a reply to the client..."
                   disabled={isSending || isThreadLoading || !!messagesError}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none min-h-[52px] max-h-[120px] disabled:opacity-60"
+                  className="w-full min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none min-h-[52px] max-h-[120px] disabled:opacity-60"
                 />
                 <button
                   type="submit"

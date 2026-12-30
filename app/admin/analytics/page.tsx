@@ -112,14 +112,14 @@ export default function AnalyticsCenter() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       <div className="absolute top-0 right-1/4 w-[800px] h-[500px] bg-purple-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Activity className="text-purple-500" size={28} />
               Analytics & Reporting
             </h1>
@@ -130,12 +130,12 @@ export default function AnalyticsCenter() {
         {/* Top Level Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
           {metrics.map((metric, i) => (
-            <div key={i} className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
-              <div className="flex justify-between items-start mb-4">
+            <div key={i} className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 sm:p-6">
+              <div className="flex justify-between items-start gap-3 mb-4">
                 <p className="text-sm font-bold text-slate-400">{metric.title}</p>
                 <metric.icon size={20} className={metric.color} />
               </div>
-              <p className="text-2xl font-bold text-white">{metric.value}</p>
+              <p className="text-2xl font-bold text-white break-words">{metric.value}</p>
             </div>
           ))}
         </div>
@@ -164,7 +164,7 @@ export default function AnalyticsCenter() {
             </div>
           </div>
 
-          <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 lg:col-span-2">
+          <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 sm:p-6 lg:col-span-2">
             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
               <TrendingUp size={16} className="text-emerald-500" /> Top Deals by Value
             </h3>
@@ -174,9 +174,9 @@ export default function AnalyticsCenter() {
               <div className="space-y-4">
                 {topDeals.map(lead => (
                   <div key={lead.id}>
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className="font-bold text-slate-300">{lead.companyName}</span>
-                      <span className="font-medium text-slate-400">GHS {(Number(lead.estimatedValue) || 0).toLocaleString()}</span>
+                    <div className="flex justify-between gap-3 text-xs mb-1.5">
+                      <span className="font-bold text-slate-300 break-words min-w-0">{lead.companyName}</span>
+                      <span className="font-medium text-slate-400 shrink-0">GHS {(Number(lead.estimatedValue) || 0).toLocaleString()}</span>
                     </div>
                     <div className="w-full bg-slate-950 rounded-full h-2 border border-slate-800">
                       <div

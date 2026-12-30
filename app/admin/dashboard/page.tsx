@@ -113,7 +113,7 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       {/* OS Background Glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Activity className="text-blue-500" size={28} />
               Operations Center
             </h1>
@@ -130,7 +130,7 @@ export default function AdminDashboard() {
               {user ? `Welcome back, ${user.fullName}.` : 'Welcome back.'} Live system overview.
             </p>
           </div>
-          <div className="flex items-center gap-3 bg-slate-900/50 border border-slate-800 rounded-lg p-2 px-4 shadow-lg">
+          <div className="flex items-center gap-3 self-start md:self-auto bg-slate-900/50 border border-slate-800 rounded-lg p-2 px-4 shadow-lg">
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
             <span className="text-xs font-bold text-emerald-500 tracking-widest uppercase">Live Telemetry</span>
           </div>
@@ -148,7 +148,7 @@ export default function AdminDashboard() {
                   {kpi.trend}
                 </span>
               </div>
-              <h3 className="text-2xl font-bold text-white mb-1">{kpi.value}</h3>
+              <h3 className="text-2xl font-bold text-white mb-1 break-words">{kpi.value}</h3>
               <p className="text-sm font-medium text-slate-400">{kpi.label}</p>
             </div>
           ))}
@@ -161,7 +161,7 @@ export default function AdminDashboard() {
             
             {/* Projects At Risk & Deployments */}
             <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden">
-              <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
+              <div className="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2 bg-slate-950/50">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <AlertTriangle size={18} className="text-amber-500" />
                   Attention Required
@@ -177,11 +177,11 @@ export default function AdminDashboard() {
                     All projects are deployed.
                   </div>
                 ) : attentionProjects.map((project) => (
-                  <div key={project.id} className="flex items-start justify-between gap-4 p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl">
-                    <div className="flex gap-4">
+                  <div key={project.id} className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                    <div className="flex gap-4 min-w-0">
                       <div className="mt-1"><FolderGit2 size={18} className="text-amber-500" /></div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-200">{project.title}</h4>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-slate-200 break-words">{project.title}</h4>
                         <p className="text-xs text-slate-400 mt-1">
                           Stage: {project.status.replace(/_/g, ' ')}
                           {project.lead?.companyName ? ` · ${project.lead.companyName}` : ''}
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
                     </div>
                     <Link
                       href={`/admin/projects/${project.id}`}
-                      className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-medium text-white hover:bg-slate-800 transition-colors shrink-0"
+                      className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-medium text-white hover:bg-slate-800 transition-colors shrink-0 self-start"
                     >
                       Review
                     </Link>
@@ -201,7 +201,7 @@ export default function AdminDashboard() {
 
             {/* Business Development Pipeline */}
             <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden">
-              <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
+              <div className="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2 bg-slate-950/50">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <TrendingUp size={18} className="text-blue-500" /> Recent Deal Flow
                 </h3>
@@ -210,7 +210,7 @@ export default function AdminDashboard() {
                 </Link>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-400">
+                <table className="w-full min-w-[560px] text-left text-sm text-slate-400">
                   <thead className="text-xs uppercase bg-slate-950/50 text-slate-500 border-b border-slate-800">
                     <tr>
                       <th className="px-6 py-4 font-bold">Client / Prospect</th>
