@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
+import { Toaster } from 'sonner';
 import Sidebar from '../../components/admin/Sidebar';
 import { User } from '../../types';
 import { authService } from '../../services/authService';
@@ -56,6 +57,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 flex">
+      <Toaster position="top-right" theme="dark" richColors />
       {user && (
         <button
           type="button"

@@ -1,4 +1,4 @@
-import type { SystemRole } from '../types';
+import type { SystemRole, User } from '../types';
 
 export const ROLE_LABELS: Record<SystemRole, string> = {
   FOUNDER_CEO: 'Founder / Group CEO',
@@ -124,4 +124,30 @@ export function isAdminPathAllowed(role: SystemRole, pathname: string): boolean 
   return ROLE_ADMIN_PATHS[role].some(
     path => pathname === path || pathname.startsWith(`${path}/`)
   );
+}
+
+// Roles that may write finance records, used only when /auth/me sends no permissions list.
+export const FINANCE_WRITE_ROLES: readonly SystemRole[] = [
+  'FOUNDER_CEO',
+  'FOUNDER_CTO',
+  'FOUNDER_CFO',
+  'FOUNDER_CCO',
+  'EXECUTIVE_TECHNICAL_DIRECTOR',
+  'BUSINESS_DEVELOPMENT',
+];
+
+export function hasAdminPermission(
+  user: Pick<User, 'role' | 'permissions'> | null | undefined,
+  permission: string
+): boolean {
+  if (!user) return false;
+  if (Array.isArray(user.permissions)) return user.permissions.includes(permission);
+  if (permission === 'manage_finance') return FINANCE_WRITE_ROLES.includes(user.role);
+  return false;
+}
+
+export function canManageFinance(
+  user: Pick<User, 'role' | 'permissions'> | null | undefined
+): boolean {
+  return hasAdminPermission(user, 'manage_finance');
 }
