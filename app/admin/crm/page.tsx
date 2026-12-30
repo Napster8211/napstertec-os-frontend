@@ -24,6 +24,31 @@ const cleanOptional = (value: FormDataEntryValue | null): string | null => {
   return text;
 };
 
+type KanbanColumn = { id: string; title: string; color: string; statuses: LeadStage[] };
+
+// Every LeadStage the backend accepts is mapped to exactly one column.
+const KANBAN_COLUMNS: KanbanColumn[] = [
+  { id: 'NEW_LEAD', title: 'New Leads', color: 'border-blue-500', statuses: ['NEW_LEAD', 'CONTACTED'] },
+  { id: 'DISCOVERY_CALL', title: 'Discovery', color: 'border-amber-500', statuses: ['DISCOVERY_CALL', 'DEMO_SCHEDULED'] },
+  { id: 'PROPOSAL_SENT', title: 'Proposal Sent', color: 'border-purple-500', statuses: ['PROPOSAL_SENT'] },
+  { id: 'NEGOTIATION', title: 'Negotiation', color: 'border-orange-500', statuses: ['NEGOTIATION'] },
+  { id: 'CLOSED_WON', title: 'Closed Won', color: 'border-emerald-500', statuses: ['CLOSED_WON'] },
+  { id: 'REJECTED', title: 'Rejected / Lost', color: 'border-rose-500', statuses: ['REJECTED'] },
+];
+
+const KNOWN_LEAD_STATUSES = new Set<string>(KANBAN_COLUMNS.flatMap(column => column.statuses));
+
+// Leads with an unknown or empty status (for example from an older form) are shown as New Leads, never hidden.
+const getLeadBucket = (lead: any): string => {
+  const status = String(lead?.status || '').trim().toUpperCase();
+  return KNOWN_LEAD_STATUSES.has(status) ? status : 'NEW_LEAD';
+};
+
+const formatLeadDate = (value: any) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+};
+
 export default function CRMDashboard() {
   const [leads, setLeads] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +84,7 @@ export default function CRMDashboard() {
     setIsSubmitting(true);
 
     try {
-      await apiClient('/leads', {
+      const created = await apiClient('/leads', {
         method: 'POST',
         data: {
           companyName: newLead.companyName.trim(),
@@ -74,7 +99,25 @@ export default function CRMDashboard() {
       toast.success("Lead Acquired", { description: `${newLead.companyName} added to pipeline.` });
       setIsModalOpen(false);
       setNewLead({ companyName: '', contactPerson: '', email: '', phone: '', estimatedValue: 0 });
-      fetchLeads();
+      await fetchLeads();
+      // Make sure the new lead is visible right away even if the list request is behind.
+      const createdLead = created?.lead ?? created;
+      if (createdLead?.id) {
+        setLeads(prev => (prev.some(lead => lead.id === createdLead.id) ? prev : [
+          {
+            companyName: newLead.companyName.trim(),
+            contactPerson: newLead.contactPerson.trim(),
+            email: newLead.email.trim(),
+            phone: newLead.phone.trim(),
+            estimatedValue: Number(newLead.estimatedValue) || 0,
+            status: 'NEW_LEAD',
+            source: 'MANUAL',
+            createdAt: new Date().toISOString(),
+            ...createdLead,
+          },
+          ...prev,
+        ]));
+      }
     } catch (error: any) {
       toast.error("System Error", { description: error.message || "Failed to add lead." });
     } finally {
@@ -147,7 +190,7 @@ export default function CRMDashboard() {
         }
       });
       const updatedLead = data.lead || { ...selectedLead, meetingNotes, nextFollowUp, estimatedValue };
-      setLeads(leads.map(lead => lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead));
+      setLeads(prev => prev.map(lead => lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead));
       setSelectedLead(updatedLead);
       toast.success('Lead details saved');
     } catch (error: any) {
@@ -170,16 +213,11 @@ export default function CRMDashboard() {
     }
   };
 
-  const pipelineColumns: { id: LeadStage; title: string; color: string }[] = [
-    { id: 'NEW_LEAD', title: 'New Leads', color: 'border-blue-500' },
-    { id: 'DISCOVERY_CALL', title: 'Discovery', color: 'border-amber-500' },
-    { id: 'PROPOSAL_SENT', title: 'Proposal Sent', color: 'border-purple-500' },
-    { id: 'NEGOTIATION', title: 'Negotiation', color: 'border-orange-500' },
-    { id: 'CLOSED_WON', title: 'Closed Won', color: 'border-emerald-500' }
-  ];
-
+  const pipelineColumns = KANBAN_COLUMNS;
   const totalPipelineValue = leads.reduce((acc, lead) => acc + (Number(lead.estimatedValue) || 0), 0);
-  const filteredLeads = leads.filter(l => l.companyName.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredLeads = leads.filter(l =>
+    `${l.companyName || ''} ${l.contactPerson || ''} ${l.email || ''}`.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   if (isLoading) return (
     <div className="flex h-[50vh] items-center justify-center">
@@ -188,15 +226,15 @@ export default function CRMDashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
-      <div className="max-w-screen-2xl mx-auto space-y-8 relative z-10 flex flex-col h-[calc(100vh-4rem)]">
+      <div className="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative z-10 flex flex-col lg:h-[calc(100vh-4rem)]">
         
         {/* Header & Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Network className="text-blue-500" size={28} />
               CRM Pipeline
             </h1>
@@ -205,15 +243,15 @@ export default function CRMDashboard() {
             </p>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full sm:w-auto">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input 
                 type="text" 
                 placeholder="Search leads..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:border-blue-500 outline-none w-64 transition-colors"
+                className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:border-blue-500 outline-none w-full sm:w-64 transition-colors"
               />
             </div>
             
@@ -275,19 +313,13 @@ export default function CRMDashboard() {
         {/* --- VIEW ROUTER --- */}
         {viewMode === 'KANBAN' ? (
           /* KANBAN BOARD */
-          <div className="flex-1 flex overflow-x-auto gap-6 pb-4 no-scrollbar items-start animate-in fade-in duration-300">
+          <div className="flex flex-col gap-4 pb-4 sm:flex-1 sm:flex-row sm:items-start sm:gap-6 sm:overflow-x-auto animate-in fade-in duration-300">
             {pipelineColumns.map((column) => {
-              let columnLeads = filteredLeads.filter(l => l.status === column.id);
-              if (column.id === 'NEW_LEAD') {
-                 columnLeads = filteredLeads.filter(l => l.status === 'NEW_LEAD' || l.status === 'CONTACTED');
-              } else if (column.id === 'DISCOVERY_CALL') {
-                 columnLeads = filteredLeads.filter(l => l.status === 'DISCOVERY_CALL' || l.status === 'DEMO_SCHEDULED');
-              }
-              
+              const columnLeads = filteredLeads.filter(l => column.statuses.includes(getLeadBucket(l) as LeadStage));
               const columnValue = columnLeads.reduce((acc, lead) => acc + (Number(lead.estimatedValue) || 0), 0);
 
               return (
-                <div key={column.id} className="flex-shrink-0 w-80 flex flex-col h-full">
+                <div key={column.id} className="flex w-full flex-col sm:h-full sm:w-80 sm:flex-shrink-0">
                   <div className={`bg-slate-900/80 border border-slate-800 rounded-t-xl p-3 border-t-2 ${column.color}`}>
                     <div className="flex justify-between items-center mb-1">
                       <h3 className="text-sm font-bold text-white">{column.title}</h3>
@@ -298,16 +330,17 @@ export default function CRMDashboard() {
                     <p className="text-[10px] text-slate-500 font-medium">GHS {columnValue.toLocaleString()}</p>
                   </div>
 
-                  <div className="bg-slate-900/40 border-x border-b border-slate-800 rounded-b-xl flex-1 overflow-y-auto p-3 space-y-3">
+                  <div className="bg-slate-900/40 border-x border-b border-slate-800 rounded-b-xl flex-1 p-3 space-y-3 sm:overflow-y-auto">
                     {columnLeads.map((lead) => (
                       <div key={lead.id} onClick={() => setSelectedLead(lead)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedLead(lead)} className="bg-slate-950 border border-slate-800 rounded-xl p-4 hover:border-slate-700 hover:shadow-lg transition-all cursor-pointer group">
                         <div className="flex justify-between items-start mb-2">
-                          <h4 className="text-sm font-bold text-slate-200 group-hover:text-blue-400 transition-colors">{lead.companyName}</h4>
+                          <h4 className="text-sm font-bold text-slate-200 group-hover:text-blue-400 transition-colors break-words">{lead.companyName || 'Unnamed lead'}</h4>
                           
                           <select 
-                            value={lead.status}
+                            value={getLeadBucket(lead)}
                             onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                            className="bg-transparent text-slate-600 hover:text-slate-300 text-[10px] uppercase font-bold outline-none cursor-pointer appearance-none"
+                            aria-label={`Move ${lead.companyName || 'lead'} to another stage`}
+                            className="bg-transparent text-slate-600 hover:text-slate-300 text-[10px] uppercase font-bold outline-none cursor-pointer appearance-none shrink-0"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <option value="NEW_LEAD" className="bg-slate-900 text-slate-300">Move: New</option>
@@ -321,11 +354,11 @@ export default function CRMDashboard() {
                           </select>
                         </div>
                         
-                        <p className="text-xs text-slate-400 mb-4">{lead.contactPerson}</p>
+                        <p className="text-xs text-slate-400 mb-4 break-words">{lead.contactPerson || 'No contact person'}</p>
                         
-                        <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-4">
+                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 mb-4">
                           <span className="text-emerald-400 font-bold">GHS {(Number(lead.estimatedValue) || 0).toLocaleString()}</span>
-                          <div className="flex items-center gap-1"><Calendar size={12} /> {new Date(lead.createdAt).toLocaleDateString()}</div>
+                          <div className="flex items-center gap-1"><Calendar size={12} /> {formatLeadDate(lead.createdAt)}</div>
                         </div>
 
                         <div className="flex items-center gap-2 border-t border-slate-800 pt-3">
@@ -386,19 +419,19 @@ export default function CRMDashboard() {
                       
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="text-slate-200 font-bold flex items-center gap-2">
-                            <Building2 size={14} className="text-slate-500" /> {lead.companyName}
+                          <span className="text-slate-200 font-bold flex items-center gap-2 break-words">
+                            <Building2 size={14} className="text-slate-500 shrink-0" /> {lead.companyName || 'Unnamed lead'}
                           </span>
                           <span className="text-slate-400 mt-1 flex items-center gap-2 text-xs">
-                            <User size={12} /> {lead.contactPerson}
+                            <User size={12} className="shrink-0" /> {lead.contactPerson || 'No contact person'}
                           </span>
                         </div>
                       </td>
 
                       <td className="px-6 py-4">
                         <div className="flex flex-col gap-1 text-xs">
-                          <span className="flex items-center gap-2 hover:text-blue-400 transition-colors cursor-pointer"><Mail size={12}/> {lead.email}</span>
-                          {lead.phone && <span className="flex items-center gap-2 hover:text-blue-400 transition-colors cursor-pointer"><Phone size={12}/> {lead.phone}</span>}
+                          <span className="flex items-center gap-2 hover:text-blue-400 transition-colors cursor-pointer break-all"><Mail size={12} className="shrink-0"/> {lead.email}</span>
+                          {lead.phone && <span className="flex items-center gap-2 hover:text-blue-400 transition-colors cursor-pointer break-all"><Phone size={12} className="shrink-0"/> {lead.phone}</span>}
                         </div>
                       </td>
 
@@ -408,8 +441,9 @@ export default function CRMDashboard() {
 
                       <td className="px-6 py-4">
                         <select 
-                          value={lead.status}
+                          value={getLeadBucket(lead)}
                           onChange={(e) => handleStatusChange(lead.id, e.target.value)}
+                          aria-label={`Lead status for ${lead.companyName || 'lead'}`}
                           className={`text-xs font-mono font-bold px-3 py-1.5 rounded-md border appearance-none cursor-pointer outline-none transition-colors ${getStatusColor(lead.status)}`}
                         >
                           <option value="NEW_LEAD" className="bg-slate-900 text-slate-300">NEW LEAD</option>
@@ -450,12 +484,12 @@ export default function CRMDashboard() {
         };
         return (
           <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-sm" onClick={() => setSelectedLead(null)}>
-            <section role="dialog" aria-modal="true" aria-labelledby="lead-detail-title" onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto border-l border-slate-800 bg-[#020617] p-6 shadow-2xl sm:p-8">
+            <section role="dialog" aria-modal="true" aria-labelledby="lead-detail-title" onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto border-l border-slate-800 bg-[#020617] p-4 shadow-2xl sm:p-8">
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-6">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-widest text-blue-400">Lead dossier</p>
-                  <h2 id="lead-detail-title" className="mt-2 text-2xl font-bold text-white">{selectedLead.companyName}</h2>
-                  <p className="mt-1 text-sm text-slate-400">{selectedLead.contactPerson}</p>
+                  <h2 id="lead-detail-title" className="mt-2 text-2xl font-bold text-white break-words">{selectedLead.companyName || 'Unnamed lead'}</h2>
+                  <p className="mt-1 text-sm text-slate-400 break-words">{selectedLead.contactPerson || 'No contact person'}</p>
                 </div>
                 <button type="button" onClick={() => setSelectedLead(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Close lead details"><X size={20} /></button>
               </div>
@@ -523,7 +557,7 @@ export default function CRMDashboard() {
       {/* --- ADD LEAD MODAL --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95">
+          <div className="bg-[#020617] border border-slate-800 p-4 sm:p-6 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-lg font-bold text-white tracking-tight">Acquire New Lead</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-white"><X size={20} /></button>
@@ -538,7 +572,7 @@ export default function CRMDashboard() {
                 <label className="block text-xs font-medium text-slate-400 mb-1">Primary Contact Person</label>
                 <input required type="text" value={newLead.contactPerson} onChange={e => setNewLead({...newLead, contactPerson: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
                   <input required type="email" value={newLead.email} onChange={e => setNewLead({...newLead, email: e.target.value})} className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500" />
