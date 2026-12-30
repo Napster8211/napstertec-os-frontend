@@ -112,15 +112,15 @@ export default function ClientManagementHub() {
   );
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] text-slate-100 font-sans p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
-      <div className="max-w-screen-2xl mx-auto space-y-8 relative z-10 flex flex-col h-[calc(100vh-4rem)]">
+      <div className="max-w-screen-2xl mx-auto space-y-8 relative z-10 flex flex-col lg:h-[calc(100vh-4rem)]">
         
         {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0 border-b border-slate-800/60 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex flex-wrap items-center gap-3">
               <Users className="text-blue-500" size={28} />
               Client Database
             </h1>
@@ -129,15 +129,15 @@ export default function ClientManagementHub() {
             </p>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="relative w-full sm:w-auto">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input 
                 type="text" 
                 placeholder="Search clients..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none w-64 transition-colors"
+                className="bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none w-full sm:w-64 transition-colors"
               />
             </div>
             <button 
@@ -183,7 +183,7 @@ export default function ClientManagementHub() {
         {/* CLIENT DATABASE LIST */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-visible backdrop-blur-sm min-h-[400px] animate-in fade-in duration-300">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-400">
+            <table className="w-full min-w-[640px] text-left text-sm text-slate-400">
               <thead className="bg-slate-950/50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-800/80">
                 <tr>
                   <th className="px-6 py-4">Client</th>
@@ -225,7 +225,7 @@ export default function ClientManagementHub() {
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded">
                             <ShieldCheck size={12} /> Granted
                           </span>
-                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition-colors opacity-0 group-hover:opacity-100">
+                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             Revoke
                           </button>
                         </div>
@@ -234,7 +234,7 @@ export default function ClientManagementHub() {
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-500/10 border border-slate-500/20 px-2.5 py-1 rounded">
                             <ShieldAlert size={12} /> Restricted
                           </span>
-                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-emerald-500 hover:text-emerald-400 hover:underline transition-colors opacity-0 group-hover:opacity-100 flex items-center gap-1">
+                          <button onClick={() => togglePortalAccess(client)} className="text-xs text-emerald-500 hover:text-emerald-400 hover:underline transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 flex items-center gap-1">
                             <Key size={12} /> Grant Access
                           </button>
                         </div>
@@ -251,7 +251,7 @@ export default function ClientManagementHub() {
       {/* --- ADD CLIENT MODAL --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[#020617] border border-slate-800 p-6 rounded-xl w-full max-w-lg shadow-2xl animate-in zoom-in-95">
+          <div className="bg-[#020617] border border-slate-800 p-4 sm:p-6 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-lg font-bold text-white tracking-tight">Provision Client Account</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-white"><X size={20} /></button>
