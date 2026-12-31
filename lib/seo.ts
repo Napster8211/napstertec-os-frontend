@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { services } from '@/lib/services';
+import { faqItems } from '@/lib/faq';
 
 export const SITE_URL = 'https://www.napstertec.com';
 export const SITE_NAME = 'NapsterTec Group';
@@ -81,6 +82,21 @@ export function organizationJsonLd() {
         availableLanguage: ['English'],
       },
     ],
+  };
+}
+
+export function faqJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqItems.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
   };
 }
 
