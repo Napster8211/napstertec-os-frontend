@@ -1,6 +1,14 @@
+import type { Metadata } from 'next';
 import TeamBadge from '@/components/site/TeamBadge';
 import { getRoleLabel } from '@/lib/roles';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = pageMetadata({
+  title: 'About | NapsterTec Group',
+  description: 'NapsterTec Group is a software team in Tamale, Ghana. We build web systems, AI automation and infrastructure for clients worldwide.',
+  path: '/about',
+});
 
 async function getLiveTeam() {
   try {
@@ -46,7 +54,7 @@ export default async function AboutPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-slate-950 px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-24 relative overflow-hidden">
       <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
@@ -98,6 +106,6 @@ export default async function AboutPage() {
         </div>
 
       </div>
-    </main>
+    </div>
   );
 }

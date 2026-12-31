@@ -4,14 +4,18 @@ import Services from '@/components/site/Services';
 import ServiceDetails from '@/components/site/ServiceDetails';
 import Process from '@/components/site/Process';
 import { services } from '@/lib/services';
+import { pageMetadata, servicesJsonLd } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Services | NapsterTec Group',
-  description: 'Enterprise web systems, AI and automation, telecom and API infrastructure, and logistics technology built in Tamale, Ghana for clients worldwide.',
-};
+  description: 'Enterprise web systems, AI and automation, telecom and API infrastructure, and logistics technology built in Tamale, Ghana.',
+  path: '/services',
+});
 
 export default function ServicesPage() {
+  const jsonLd = JSON.stringify(servicesJsonLd()).replace(/</g, '\\u003c');
   return <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
     <header className="scroll-reveal max-w-3xl">
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">Services</p>
       <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl md:text-6xl">What we build</h1>
