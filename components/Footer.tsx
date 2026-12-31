@@ -18,9 +18,11 @@ export default function Footer() {
         </div>
 
         {/* Quick Links */}
-        <div className="flex gap-8 text-slate-400 font-medium">
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-slate-400 font-medium md:justify-start">
           <Link href="/" className="hover:text-blue-400 transition-colors">Home</Link>
           <Link href="/services" className="hover:text-blue-400 transition-colors">Services</Link>
+          <Link href="/portfolio" className="hover:text-blue-400 transition-colors">Portfolio</Link>
+          <Link href="/about" className="hover:text-blue-400 transition-colors">About</Link>
           <Link href="/contact" className="hover:text-blue-400 transition-colors">Contact</Link>
         </div>
       </div>

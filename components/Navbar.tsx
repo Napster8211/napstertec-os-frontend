@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
-const links = [['Home', '/'], ['Services', '/services'], ['About', '/about'], ['Contact', '/contact']];
+const links = [['Home', '/'], ['Services', '/services'], ['Portfolio', '/portfolio'], ['About', '/about'], ['Contact', '/contact']];
 
 export default function Navbar() {
   const path = usePathname();
