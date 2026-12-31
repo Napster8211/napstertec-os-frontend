@@ -51,16 +51,39 @@ export default function AnalyticsCenter() {
   useEffect(() => {
     const loadAnalytics = async () => {
       try {
-        const [leadsData, projectsData, ticketsData, clientsData] = await Promise.all([
+        const [leadsResult, projectsResult, ticketsResult, clientsResult] = await Promise.allSettled([
           apiClient('/leads'),
           apiClient('/projects'),
           apiClient('/support/tickets'),
           apiClient('/clients')
         ]);
-        setLeads(leadsData.leads || []);
-        setProjects(projectsData.projects || []);
-        setTickets(ticketsData.tickets || []);
-        setClientsCount((clientsData.clients || []).length);
+
+        const describeError = (reason: unknown) =>
+          reason instanceof Error ? reason.message : "Please try again.";
+
+        if (leadsResult.status === 'fulfilled') {
+          setLeads(leadsResult.value.leads || []);
+        } else {
+          toast.error("Could not load leads", { description: describeError(leadsResult.reason) });
+        }
+
+        if (projectsResult.status === 'fulfilled') {
+          setProjects(projectsResult.value.projects || []);
+        } else {
+          toast.error("Could not load projects", { description: describeError(projectsResult.reason) });
+        }
+
+        if (ticketsResult.status === 'fulfilled') {
+          setTickets(ticketsResult.value.tickets || []);
+        } else {
+          toast.error("Could not load support tickets", { description: describeError(ticketsResult.reason) });
+        }
+
+        if (clientsResult.status === 'fulfilled') {
+          setClientsCount((clientsResult.value.clients || []).length);
+        } else {
+          toast.error("Could not load clients", { description: describeError(clientsResult.reason) });
+        }
       } catch (error: any) {
         toast.error("Could not load analytics", { description: error.message || "Please try again." });
       } finally {

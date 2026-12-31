@@ -56,6 +56,7 @@ export const ROLE_ADMIN_PATHS: Record<SystemRole, readonly string[]> = {
   FOUNDER_CTO: ALL_ADMIN_PATHS,
   FOUNDER_COO: [
     ADMIN_DASHBOARD,
+    ADMIN_ANALYTICS,
     ADMIN_OPERATIONS,
     ADMIN_PROJECTS,
     ADMIN_CLIENTS,

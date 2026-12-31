@@ -59,24 +59,50 @@ export default function AdminDashboard() {
     const initializeCommandCenter = async () => {
       try {
         const token = localStorage.getItem('os_token');
-        if (!token) throw new Error("No secure token found");
+        if (!token) {
+          authService.terminateSession();
+          return;
+        }
 
-        const [currentUser, projectsData, leadsData, ticketsData] = await Promise.all([
+        const [currentUserResult, projectsResult, leadsResult, ticketsResult] = await Promise.allSettled([
           authService.getCurrentUser(),
           apiClient('/projects'),
           apiClient('/leads'),
           apiClient('/support/tickets')
         ]);
 
-        setUser(currentUser);
-        setProjects(projectsData.projects || []);
-        setLeads(leadsData.leads || []);
-        setTickets(ticketsData.tickets || []);
-      } catch (error: any) {
+        const describeError = (reason: unknown) =>
+          reason instanceof Error ? reason.message : "Please try again.";
+
+        if (currentUserResult.status === 'fulfilled') {
+          setUser(currentUserResult.value);
+        } else {
+          toast.error("Could not load your profile", { description: describeError(currentUserResult.reason) });
+        }
+
+        if (projectsResult.status === 'fulfilled') {
+          setProjects(projectsResult.value.projects || []);
+        } else {
+          toast.error("Could not load projects", { description: describeError(projectsResult.reason) });
+        }
+
+        if (leadsResult.status === 'fulfilled') {
+          setLeads(leadsResult.value.leads || []);
+        } else {
+          toast.error("Could not load leads", { description: describeError(leadsResult.reason) });
+        }
+
+        if (ticketsResult.status === 'fulfilled') {
+          setTickets(ticketsResult.value.tickets || []);
+        } else {
+          toast.error("Could not load support tickets", { description: describeError(ticketsResult.reason) });
+        }
+
         if (!localStorage.getItem('os_token')) {
           authService.terminateSession();
           return;
         }
+      } catch (error: any) {
         toast.error("Could not load dashboard data", { description: error.message || "Please try again." });
       } finally {
         setIsLoading(false);
