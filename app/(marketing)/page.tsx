@@ -10,8 +10,8 @@ import { pageMetadata } from '@/lib/seo';
 export const revalidate = 60;
 
 export const metadata: Metadata = pageMetadata({
-  title: 'NapsterTec Group | Software, AI and web systems',
-  description: 'NapsterTec Group builds web systems, AI automation and telecom and logistics technology in Tamale, Ghana for clients worldwide.',
+  title: 'Software Company in Tamale, Ghana | NapsterTec Group',
+  description: 'NapsterTec Group is a software company in Tamale, Ghana. We build web systems, AI automation, telecom APIs and logistics software for clients worldwide.',
   path: '/',
 });
 
@@ -20,7 +20,10 @@ export default async function HomePage() {
   return <>
     <Hero hasWork={items.length > 0} />
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-      <h2 className="mb-10 text-3xl font-extrabold text-white sm:text-4xl md:text-5xl">What we build</h2>
+      <h2 className="mb-4 text-3xl font-extrabold text-white sm:text-4xl md:text-5xl">What we build</h2>
+      <p className="mb-10 max-w-2xl text-slate-400">
+        As a software company in Northern Region Ghana, we build custom web applications, AI automation, telecom APIs and logistics software. Read our <Link href="/services" className="text-blue-400 underline">services</Link> or see our <Link href="/portfolio" className="text-blue-400 underline">selected work</Link>.
+      </p>
       <Services />
       <div className="mt-12 flex flex-wrap gap-4">
         <Link href="/services" className="rounded-full border border-slate-600 px-7 py-3.5 font-bold text-slate-200 hover:border-cyan-300">See service details</Link>

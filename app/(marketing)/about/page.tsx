@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'About | NapsterTec Group',
-  description: 'NapsterTec Group is a software team in Tamale, Ghana. We build web systems, AI automation and infrastructure for clients worldwide.',
+  title: 'Software Team in Tamale, Ghana | NapsterTec Group',
+  description: 'NapsterTec Group is a software team in Tamale, Ghana. Meet the team that builds web systems, AI automation and infrastructure for clients worldwide.',
   path: '/about',
 });
 
@@ -66,7 +66,7 @@ export default async function AboutPage() {
           </h1>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             <p className="text-slate-400 text-lg md:text-xl leading-relaxed">
-              NapsterTec Group was founded with a singular mission: to bridge the gap between complex business logic and seamless digital experiences. We don't believe in generic templates. We build custom engines tailored to the specific operational needs of our clients.
+              NapsterTec Group is a software team in Tamale, Ghana, founded by Sayibu Alabani with a singular mission: to bridge the gap between complex business logic and seamless digital experiences. We don't believe in generic templates. We build custom engines tailored to the specific operational needs of our clients. See our <Link href="/services" className="text-blue-400 underline">services</Link> to learn what we build.
             </p>
             <p className="text-slate-400 text-lg md:text-xl leading-relaxed">
               From our headquarters in Tamale, we deploy cloud architecture, automated logistics pipelines, and enterprise web solutions for clients worldwide. When you partner with us, you are getting an entire engineering department dedicated to your growth.
