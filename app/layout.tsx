@@ -8,8 +8,8 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'NapsterTec Group | Software, AI and web systems',
-  description: 'NapsterTec Group builds web systems, AI automation and telecom and logistics technology in Tamale, Ghana for clients worldwide.',
+  title: 'Software Company in Tamale, Ghana | NapsterTec Group',
+  description: 'NapsterTec Group is a software company in Tamale, Ghana. We build web systems, AI automation, telecom APIs and logistics software for clients worldwide.',
   openGraph: {
     siteName: 'NapsterTec Group',
     locale: 'en_GH',

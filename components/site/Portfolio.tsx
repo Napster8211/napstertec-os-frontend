@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { PortfolioItem } from '@/lib/portfolio';
 import Tilt from './Tilt';
 
-export function PortfolioGrid({ items }: { items: PortfolioItem[] }) {
+export function PortfolioGrid({ items, headingLevel = 'h3' }: { items: PortfolioItem[]; headingLevel?: 'h2' | 'h3' }) {
+  const Heading = headingLevel;
   return <div className="grid gap-6 sm:gap-8 md:grid-cols-2">
     {items.map((p, i) => <div key={p.id} className="scroll-reveal min-w-0" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
       <Tilt className="h-full overflow-hidden">
         {p.imageUrl && <img src={p.imageUrl} alt={p.title} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />}
         <div className="p-5 sm:p-7">
-          <h3 className="break-words text-xl font-bold text-white sm:text-2xl">{p.title}</h3>
+          <Heading className="break-words text-xl font-bold text-white sm:text-2xl">{p.title}</Heading>
           {p.metric && <p className="mt-1 break-words font-semibold text-cyan-300">{p.metric}</p>}
           <p className="mt-3 break-words text-slate-300">{p.summary}</p>
           {p.techStack.length > 0 && <div className="mt-5 flex flex-wrap gap-2">
@@ -21,9 +22,10 @@ export function PortfolioGrid({ items }: { items: PortfolioItem[] }) {
   </div>;
 }
 
-export function PortfolioEmpty() {
+export function PortfolioEmpty({ headingLevel = 'h3' }: { headingLevel?: 'h2' | 'h3' }) {
+  const Heading = headingLevel;
   return <div className="scroll-reveal rounded-3xl border border-slate-800 bg-slate-900/40 p-6 text-center sm:p-10">
-    <h3 className="text-xl font-bold text-white sm:text-2xl">Case studies are being prepared</h3>
+    <Heading className="text-xl font-bold text-white sm:text-2xl">Case studies are being prepared</Heading>
     <p className="mx-auto mt-3 max-w-xl text-slate-400">
       We only publish work that clients have approved. New case studies are on the way. Tell us what you need and we will show you relevant examples on a call.
     </p>
