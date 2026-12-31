@@ -8,6 +8,13 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon.png', type: 'image/png', sizes: '256x256' },
+    ],
+    apple: '/apple-icon.png',
+  },
   title: 'Software Company in Tamale, Ghana | NapsterTec Group',
   description: 'NapsterTec Group is a software company in Tamale, Ghana. We build web systems, AI automation, telecom APIs and logistics software for clients worldwide.',
   openGraph: {
