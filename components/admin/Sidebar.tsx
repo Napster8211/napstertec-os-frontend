@@ -6,10 +6,11 @@ import {
   LayoutDashboard, Activity, Users, Briefcase, 
   FileText, CreditCard, FolderGit2, LifeBuoy, 
   ShieldAlert, Settings, Network, ShieldCheck,
-  MessageSquare, CalendarClock
+  MessageSquare, CalendarClock, LogOut
 } from 'lucide-react';
 import { User } from '../../types';
 import { getRoleLabel, isAdminPathAllowed } from '../../lib/roles';
+import { authService } from '../../services/authService';
 
 interface SidebarProps {
   user: User | null;
@@ -112,16 +113,24 @@ export default function AdminSidebar({ user, onNavigate }: SidebarProps) {
       </div>
 
       {/* User Footer */}
-      <div className="p-4 border-t border-slate-800">
+      <div className="p-4 border-t border-slate-800 space-y-2">
         <div className="flex items-center gap-3 p-3 bg-slate-900/50 rounded-xl border border-slate-800/50">
-          <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-white border border-slate-700">
+          <div className="w-8 h-8 shrink-0 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-white border border-slate-700">
             {user.fullName.charAt(0)}
           </div>
-          <div className="overflow-hidden">
+          <div className="min-w-0 flex-1 overflow-hidden">
             <p className="text-sm font-bold text-slate-200 truncate">{user.fullName}</p>
             <p className="text-[10px] text-blue-400 truncate uppercase">{getRoleLabel(user.role)}</p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => authService.terminateSession()}
+          className="flex w-full items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 bg-slate-900/50 border border-slate-800 hover:bg-slate-800/70 hover:text-white transition-colors"
+        >
+          <LogOut size={16} className="shrink-0 text-slate-400" />
+          <span>Log out</span>
+        </button>
       </div>
     </aside>
   );
