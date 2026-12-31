@@ -2,12 +2,22 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { SITE_URL } from '@/lib/seo';
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: 'NapsterTec Group | Enterprise Tech Solutions',
-  description: 'High-performance web systems, AI automation, and premium tech infrastructure.',
+  metadataBase: new URL(SITE_URL),
+  title: 'NapsterTec Group | Software, AI and web systems',
+  description: 'NapsterTec Group builds web systems, AI automation and telecom and logistics technology in Tamale, Ghana for clients worldwide.',
+  openGraph: {
+    siteName: 'NapsterTec Group',
+    locale: 'en_GH',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
 };
 
 export default function RootLayout({

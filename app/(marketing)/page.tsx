@@ -1,11 +1,19 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Hero from '@/components/site/Hero';
 import Services from '@/components/site/Services';
 import Stats from '@/components/site/Stats';
 import Portfolio from '@/components/site/Portfolio';
 import { getPortfolio } from '@/lib/portfolio';
+import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 60;
+
+export const metadata: Metadata = pageMetadata({
+  title: 'NapsterTec Group | Software, AI and web systems',
+  description: 'NapsterTec Group builds web systems, AI automation and telecom and logistics technology in Tamale, Ghana for clients worldwide.',
+  path: '/',
+});
 
 export default async function HomePage() {
   const items = await getPortfolio();

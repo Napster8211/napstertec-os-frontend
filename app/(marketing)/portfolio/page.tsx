@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PortfolioEmpty, PortfolioGrid } from '@/components/site/Portfolio';
 import { getPortfolio } from '@/lib/portfolio';
+import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Portfolio | NapsterTec Group',
   description: 'Selected systems, platforms and integrations built by NapsterTec Group in Tamale, Ghana for clients worldwide.',
-};
+  path: '/portfolio',
+});
 
 export default async function PortfolioPage() {
   const items = await getPortfolio();
