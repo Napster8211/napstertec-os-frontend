@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import TeamBadge from '@/components/site/TeamBadge';
-import { getRoleLabel } from '@/lib/roles';
+import { getPublicTitle } from '@/lib/roles';
 import Link from 'next/link';
-import { pageMetadata } from '@/lib/seo';
+import { FOUNDER_TITLE, pageJsonLd, pageMetadata, serializeJsonLd } from '@/lib/seo';
 
-export const metadata: Metadata = pageMetadata({
+const pageSeo = {
   title: 'Software Team in Tamale, Ghana | NapsterTec Group',
   description: 'NapsterTec Group is a software team in Tamale, Ghana. Meet the team that builds web systems, AI automation and infrastructure for clients worldwide.',
   path: '/about',
-});
+};
+
+export const metadata: Metadata = pageMetadata(pageSeo);
 
 async function getLiveTeam() {
   try {
@@ -26,12 +28,13 @@ async function getLiveTeam() {
 
 export default async function AboutPage() {
   const apiTeam = await getLiveTeam();
+  const jsonLd = serializeJsonLd(pageJsonLd(pageSeo));
 
   const fallbackTeam = [
     {
       id: '1',
       name: 'SAYIBU ALABANI',
-      role: 'Founder & Technical Director',
+      role: FOUNDER_TITLE,
       bio: 'Specializing in full-stack development, AI-powered systems, automation solutions, cybersecurity-focused platforms, and scalable digital infrastructure. Passionate about building modern technology solutions that help businesses innovate, improve efficiency, and grow through intelligent digital transformation.',
       image: '/team/napster.jpg'
     },
@@ -59,6 +62,7 @@ export default async function AboutPage() {
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/5 blur-[150px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto relative z-10">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
         
         <div className="mb-24 mt-12 md:mt-20">
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white mb-8 tracking-tight">
@@ -89,9 +93,15 @@ export default async function AboutPage() {
         <div className="mb-24">
           <h2 className="text-2xl sm:text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-4 sm:pl-6 break-words">Core Leadership</h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
-            {displayTeam.map((member: any) => (
-              <TeamBadge key={member.id} name={member.name || member.fullName} role={member.siteTitle || getRoleLabel(member.role)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
-            ))}
+            {displayTeam.map((member: any) => {
+              const name = member.name || member.fullName;
+              const isFounder = member.role === 'FOUNDER_CEO' || /sayibu\s+alabani/i.test(name || '');
+              return (
+                <div key={member.id} id={isFounder ? 'sayibu-alabani' : undefined}>
+                  <TeamBadge name={name} role={getPublicTitle(member)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
+                </div>
+              );
+            })}
           </div>
         </div>
 

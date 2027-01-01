@@ -1,7 +1,7 @@
 import type { SystemRole, User } from '../types';
 
 export const ROLE_LABELS: Record<SystemRole, string> = {
-  FOUNDER_CEO: 'Founder / Group CEO',
+  FOUNDER_CEO: 'Founder and Group CEO',
   FOUNDER_CTO: 'Co-founder / CTO',
   FOUNDER_COO: 'Co-founder / COO',
   FOUNDER_CFO: 'Co-founder / CFO',
@@ -117,6 +117,13 @@ const titleCase = (role: string) =>
 
 export function getRoleLabel(role: string): string {
   return isSystemRole(role) ? ROLE_LABELS[role] : titleCase(role);
+}
+
+// Public title shown on the About page. The founder title is fixed to the approved one,
+// even if the backend returns an older siteTitle value for FOUNDER_CEO.
+export function getPublicTitle(member: { role?: string | null; siteTitle?: string | null }): string {
+  if (member.role === 'FOUNDER_CEO') return ROLE_LABELS.FOUNDER_CEO;
+  return member.siteTitle?.trim() || getRoleLabel(member.role || '');
 }
 
 export function isAdminPathAllowed(role: SystemRole, pathname: string): boolean {

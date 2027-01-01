@@ -2,19 +2,23 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PortfolioEmpty, PortfolioGrid } from '@/components/site/Portfolio';
 import { getPortfolio } from '@/lib/portfolio';
-import { pageMetadata } from '@/lib/seo';
+import { pageJsonLd, pageMetadata, serializeJsonLd } from '@/lib/seo';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = pageMetadata({
+const pageSeo = {
   title: 'Custom Software Portfolio | NapsterTec Group',
   description: 'See the custom software projects and integrations built by NapsterTec Group in Tamale, Ghana for clients in Ghana and worldwide.',
   path: '/portfolio',
-});
+};
+
+export const metadata: Metadata = pageMetadata(pageSeo);
 
 export default async function PortfolioPage() {
   const items = await getPortfolio();
+  const jsonLd = serializeJsonLd(pageJsonLd(pageSeo));
   return <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
     <header className="scroll-reveal max-w-3xl">
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">Portfolio</p>
       <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl md:text-6xl">Work we have shipped</h1>

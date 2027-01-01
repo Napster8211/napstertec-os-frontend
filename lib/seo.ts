@@ -7,6 +7,12 @@ export const SITE_NAME = 'NapsterTec Group';
 export const SITE_EMAIL = 'hello@napstertec.com';
 export const SITE_PHONE = '+233 59 909 7756';
 
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
+export const FOUNDER_ID = `${SITE_URL}/about#sayibu-alabani`;
+export const FOUNDER_NAME = 'Sayibu Alabani';
+export const FOUNDER_TITLE = 'Founder and Group CEO';
+
 export const OG_IMAGE = {
   url: `${SITE_URL}/og`,
   width: 1200,
@@ -22,8 +28,24 @@ type PageMeta = {
   path: string;
 };
 
+const PAGE_LABELS: Record<string, string> = {
+  '/': 'Home',
+  '/services': 'Services',
+  '/portfolio': 'Portfolio',
+  '/about': 'About',
+  '/contact': 'Contact',
+};
+
+export function pageUrl(path: string): string {
+  return path === '/' ? SITE_URL : `${SITE_URL}${path}`;
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 export function pageMetadata({ title, description, path }: PageMeta): Metadata {
-  const url = path === '/' ? SITE_URL : `${SITE_URL}${path}`;
+  const url = pageUrl(path);
   return {
     title,
     description,
@@ -57,31 +79,113 @@ export const publicPages = [
 export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: SITE_NAME,
-    url: SITE_URL,
-    logo: {
-      '@type': 'ImageObject',
-      url: `${SITE_URL}/logo.png`,
-    },
-    email: SITE_EMAIL,
-    telephone: SITE_PHONE,
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Tamale',
-      addressRegion: 'Northern Region',
-      addressCountry: 'GH',
-    },
-    areaServed: 'Worldwide',
-    contactPoint: [
+    '@graph': [
       {
-        '@type': 'ContactPoint',
-        telephone: SITE_PHONE,
+        '@type': 'Organization',
+        '@id': ORGANIZATION_ID,
+        name: SITE_NAME,
+        url: SITE_URL,
+        description:
+          'NapsterTec Group is a software company in Tamale, Northern Region, Ghana. We build web systems, AI automation, telecom APIs and logistics software for clients worldwide.',
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/logo.png`,
+        },
+        founder: {
+          '@id': FOUNDER_ID,
+        },
         email: SITE_EMAIL,
-        contactType: 'customer service',
-        availableLanguage: ['English'],
+        telephone: SITE_PHONE,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Tamale',
+          addressRegion: 'Northern Region',
+          addressCountry: 'GH',
+        },
+        areaServed: 'Worldwide',
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            telephone: SITE_PHONE,
+            email: SITE_EMAIL,
+            contactType: 'customer service',
+            availableLanguage: ['English'],
+          },
+        ],
+      },
+      {
+        '@type': 'WebSite',
+        '@id': WEBSITE_ID,
+        name: SITE_NAME,
+        url: SITE_URL,
+        inLanguage: 'en',
+        publisher: {
+          '@id': ORGANIZATION_ID,
+        },
+      },
+      {
+        '@type': 'Person',
+        '@id': FOUNDER_ID,
+        name: FOUNDER_NAME,
+        jobTitle: FOUNDER_TITLE,
+        url: `${SITE_URL}/about`,
+        image: `${SITE_URL}/team/napster.jpg`,
+        worksFor: {
+          '@id': ORGANIZATION_ID,
+        },
       },
     ],
+  };
+}
+
+export function webPageJsonLd({ title, description, path }: PageMeta) {
+  const url = pageUrl(path);
+  return {
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: title,
+    description,
+    inLanguage: 'en',
+    isPartOf: {
+      '@id': WEBSITE_ID,
+    },
+    about: {
+      '@id': ORGANIZATION_ID,
+    },
+  };
+}
+
+export function breadcrumbJsonLd({ path, title }: PageMeta) {
+  if (path === '/') return null;
+  const url = pageUrl(path);
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: PAGE_LABELS['/'],
+        item: SITE_URL,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: PAGE_LABELS[path] || title,
+        item: url,
+      },
+    ],
+  };
+}
+
+export function pageJsonLd(meta: PageMeta) {
+  const graph: Record<string, unknown>[] = [webPageJsonLd(meta)];
+  const breadcrumb = breadcrumbJsonLd(meta);
+  if (breadcrumb) graph.push(breadcrumb);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   };
 }
 
@@ -105,14 +209,14 @@ export function servicesJsonLd() {
     '@context': 'https://schema.org',
     '@graph': services.map((service) => ({
       '@type': 'Service',
+      '@id': `${SITE_URL}/services#${service.slug}`,
       name: service.title,
+      serviceType: service.title,
       description: service.summary,
       url: `${SITE_URL}/services#${service.slug}`,
       areaServed: 'Worldwide',
       provider: {
-        '@type': 'Organization',
-        name: SITE_NAME,
-        url: SITE_URL,
+        '@id': ORGANIZATION_ID,
       },
     })),
   };

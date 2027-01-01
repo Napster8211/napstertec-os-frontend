@@ -392,12 +392,12 @@ export default function TeamDirectory() {
                     <input
                       type="text"
                       maxLength={200}
-                      placeholder="Founder & Technical Director"
+                      placeholder="Founder and Group CEO"
                       value={formData.siteTitle}
                       onChange={e => setFormData({...formData, siteTitle: e.target.value})}
                       className="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
                     />
-                    <p className="text-[11px] text-slate-500 mt-1">Shown under the name on the About page, e.g. Founder &amp; Technical Director.</p>
+                    <p className="text-[11px] text-slate-500 mt-1">Shown under the name on the About page, e.g. Founder and Group CEO.</p>
                   </div>
 
                   <div>
