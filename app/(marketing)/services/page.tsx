@@ -5,18 +5,22 @@ import ServiceDetails from '@/components/site/ServiceDetails';
 import Process from '@/components/site/Process';
 import { services } from '@/lib/services';
 import { faqItems } from '@/lib/faq';
-import { faqJsonLd, pageMetadata, servicesJsonLd } from '@/lib/seo';
+import { faqJsonLd, pageJsonLd, pageMetadata, serializeJsonLd, servicesJsonLd } from '@/lib/seo';
 
-export const metadata: Metadata = pageMetadata({
+const pageSeo = {
   title: 'Web, AI and Telecom Development Services | NapsterTec Group',
   description: 'NapsterTec Group provides web, AI and telecom development services: custom web systems, automation, API and payment integration, logistics software.',
   path: '/services',
-});
+};
+
+export const metadata: Metadata = pageMetadata(pageSeo);
 
 export default function ServicesPage() {
-  const jsonLd = JSON.stringify(servicesJsonLd()).replace(/</g, '\\u003c');
-  const faqLd = JSON.stringify(faqJsonLd()).replace(/</g, '\\u003c');
+  const jsonLd = serializeJsonLd(servicesJsonLd());
+  const faqLd = serializeJsonLd(faqJsonLd());
+  const pageLd = serializeJsonLd(pageJsonLd(pageSeo));
   return <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageLd }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqLd }} />
     <header className="scroll-reveal max-w-3xl">
