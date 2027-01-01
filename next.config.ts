@@ -43,11 +43,6 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
-      {
-        // Private API responses behind the /api/* rewrite must not be indexed.
-        source: '/api/:path*',
-        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
-      },
     ];
   },
   async rewrites() {

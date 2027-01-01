@@ -93,9 +93,15 @@ export default async function AboutPage() {
         <div className="mb-24">
           <h2 className="text-2xl sm:text-3xl font-bold text-white mb-10 border-l-4 border-blue-500 pl-4 sm:pl-6 break-words">Core Leadership</h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 overflow-x-clip sm:grid-cols-2 lg:grid-cols-3">
-            {displayTeam.map((member: any) => (
-              <TeamBadge key={member.id} name={member.name || member.fullName} role={getPublicTitle(member)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
-            ))}
+            {displayTeam.map((member: any) => {
+              const name = member.name || member.fullName;
+              const isFounder = member.role === 'FOUNDER_CEO' || /sayibu\s+alabani/i.test(name || '');
+              return (
+                <div key={member.id} id={isFounder ? 'sayibu-alabani' : undefined}>
+                  <TeamBadge name={name} role={getPublicTitle(member)} bio={member.bio} image={member.photoUrl || member.profileImage || member.image} />
+                </div>
+              );
+            })}
           </div>
         </div>
 
