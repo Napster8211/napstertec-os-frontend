@@ -6,7 +6,10 @@ import { apiClient } from '../../services/apiClient';
 
 export default function AdminGateway() {
   const router = useRouter();
+  const [step, setStep] = useState<'credentials' | 'verify'>('credentials');
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [challengeId, setChallengeId] = useState('');
+  const [code, setCode] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isChecking, setIsChecking] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -37,6 +40,22 @@ export default function AdminGateway() {
     checkAuth();
   }, [router]);
 
+  const finishSignIn = (data: any) => {
+    if (data.token) {
+      localStorage.setItem('os_token', data.token);
+
+      // Smart Routing Matrix: Active Login
+      if (data.role === 'CLIENT') {
+        router.push('/portal');
+      } else {
+        router.push('/admin/dashboard');
+      }
+    } else {
+      setLoginError('Authentication failed. No token received.');
+      setIsLoading(false);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -48,24 +67,57 @@ export default function AdminGateway() {
         method: 'POST',
         data: loginForm
       });
-      
-      if (data.token) {
-        localStorage.setItem('os_token', data.token);
-        
-        // Smart Routing Matrix: Active Login
-        if (data.role === 'CLIENT') {
-          router.push('/portal');
+
+      if (data?.requires2fa) {
+        if (data.challengeId) {
+          setChallengeId(data.challengeId);
+          setCode('');
+          setStep('verify');
+          setIsLoading(false);
         } else {
-          router.push('/admin/dashboard');
+          setLoginError('Authentication failed. No challenge received.');
+          setIsLoading(false);
         }
-      } else {
-        setLoginError('Authentication failed. No token received.');
-        setIsLoading(false);
+        return;
       }
+
+      finishSignIn(data);
     } catch (error: any) {
       setLoginError(error.message || 'Server connection failed.');
       setIsLoading(false);
     }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+
+    if (code.length !== 6) {
+      setLoginError('Enter the 6 digit code from your email.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const data = await apiClient('/auth/login/verify', {
+        method: 'POST',
+        data: { challengeId, code }
+      });
+
+      finishSignIn(data);
+    } catch (error: any) {
+      setLoginError(error.message || 'Server connection failed.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleBack = () => {
+    setStep('credentials');
+    setChallengeId('');
+    setCode('');
+    setLoginError('');
+    setIsLoading(false);
   };
 
   if (isChecking) return <div className="min-h-screen bg-[#020617]" />;
@@ -82,34 +134,66 @@ export default function AdminGateway() {
           <h1 className="text-3xl font-bold text-white tracking-tight">OS Command</h1>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-slate-400 mb-2">Secure Email</label>
-            <input 
-              required 
-              type="email" 
-              disabled={isLoading} 
-              value={loginForm.email} 
-              onChange={(e) => setLoginForm({...loginForm, email: e.target.value})} 
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-400 mb-2">Passcode</label>
-            <input 
-              required 
-              type="password" 
-              disabled={isLoading} 
-              value={loginForm.password} 
-              onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} 
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
-            />
-          </div>
-          {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
-          <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 hover:bg-blue-500 transition-colors text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
-            {isLoading ? "Waking Cloud Engine..." : "Initialize Uplink"}
-          </button>
-        </form>
+        {step === 'credentials' ? (
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium text-slate-400 mb-2">Secure Email</label>
+              <input 
+                required 
+                type="email" 
+                disabled={isLoading} 
+                value={loginForm.email} 
+                onChange={(e) => setLoginForm({...loginForm, email: e.target.value})} 
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-400 mb-2">Passcode</label>
+              <input 
+                required 
+                type="password" 
+                disabled={isLoading} 
+                value={loginForm.password} 
+                onChange={(e) => setLoginForm({...loginForm, password: e.target.value})} 
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors" 
+              />
+            </div>
+            {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
+            <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 hover:bg-blue-500 transition-colors text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+              {isLoading ? "Waking Cloud Engine..." : "Initialize Uplink"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerify} className="space-y-6">
+            <p className="text-sm text-slate-400 text-center">
+              A 6 digit code was sent to your account email. It lasts 10 minutes.
+            </p>
+            <div>
+              <label htmlFor="verification-code" className="block text-sm font-medium text-slate-400 mb-2">Verification Code</label>
+              <input
+                id="verification-code"
+                required
+                autoFocus
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                disabled={isLoading}
+                placeholder="000000"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white text-center text-xl tracking-[0.4em] placeholder:text-slate-700 focus:outline-none focus:border-blue-500 transition-colors"
+              />
+            </div>
+            {loginError && <p className="text-red-400 text-sm text-center font-medium">{loginError}</p>}
+            <button type="submit" disabled={isLoading} className="w-full py-4 bg-blue-600 hover:bg-blue-500 transition-colors text-white font-bold rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+              {isLoading ? "Verifying..." : "Verify Code"}
+            </button>
+            <button type="button" disabled={isLoading} onClick={handleBack} className="w-full py-3 border border-slate-800 hover:border-slate-600 transition-colors text-slate-300 font-medium rounded-lg">
+              Back
+            </button>
+          </form>
+        )}
       </div>
     </main>
   );

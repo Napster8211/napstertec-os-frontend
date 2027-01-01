@@ -31,13 +31,16 @@ export const apiClient = async (endpoint: string, options: FetchOptions = {}) =>
     if (!response.ok) {
       const requestPath = endpoint.split('?')[0];
       // Global 401 Unauthorized Handler (e.g., token expired).
-      // Skip the login request so the login form can show the error message.
-      if (response.status === 401 && requestPath !== '/auth/login' && typeof window !== 'undefined') {
+      // Skip login and login verification so the login form can show the error message.
+      if (response.status === 401 && !requestPath.startsWith('/auth/login') && typeof window !== 'undefined') {
         localStorage.removeItem('os_token');
         window.location.href = '/admin'; // Force redirect to login
       }
 
-      throw new Error(data?.error || data?.message || `HTTP Error: ${response.status}`);
+      const fallbackMessage = response.status === 429
+        ? 'Too many login attempts. Please wait before trying again.'
+        : `HTTP Error: ${response.status}`;
+      throw new Error(data?.error || data?.message || fallbackMessage);
     }
 
     return data;
