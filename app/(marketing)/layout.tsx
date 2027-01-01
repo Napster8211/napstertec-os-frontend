@@ -1,13 +1,13 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { organizationJsonLd } from '@/lib/seo';
+import { organizationJsonLd, serializeJsonLd } from '@/lib/seo';
 
 export default function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const jsonLd = JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c');
+  const jsonLd = serializeJsonLd(organizationJsonLd());
   return (
     <div className="flex flex-col min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />

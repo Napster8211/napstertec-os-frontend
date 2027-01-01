@@ -4,7 +4,7 @@ export const dynamic = 'force-static';
 
 const body = `# NapsterTec Group
 
-NapsterTec Group is a software company in Tamale, Northern Region, Ghana. Founder and CEO: Sayibu Alabani. The company works with clients in Ghana and worldwide.
+NapsterTec Group is a software company in Tamale, Northern Region, Ghana. Founder and Group CEO: Sayibu Alabani. The company works with clients in Ghana and worldwide.
 
 ## Services
 
